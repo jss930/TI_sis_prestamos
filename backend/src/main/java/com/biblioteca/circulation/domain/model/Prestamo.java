@@ -3,7 +3,6 @@ package com.biblioteca.circulation.domain.model;
 import com.biblioteca.circulation.domain.event.PrestamoDevueltoConRetrasoEvent;
 import com.biblioteca.circulation.domain.event.PrestamoDevueltoEvent;
 import com.biblioteca.circulation.domain.event.PrestamoRegistradoEvent;
-import com.biblioteca.circulation.domain.event.PrestamoRenovadoEvent;
 import com.biblioteca.circulation.domain.vo.PeriodoPrestamo;
 import com.biblioteca.circulation.domain.vo.PrestamoId;
 import com.biblioteca.identity.domain.vo.UsuarioId;
@@ -140,34 +139,6 @@ public final class Prestamo extends AggregateRoot<PrestamoId> {
             registrarEvento(new PrestamoDevueltoConRetrasoEvent(
                     id, prestatarioId, ejemplarId, fecha, diasRetraso, Instant.now()));
         }
-    }
-
-    public void renovar(LocalDate hoy, int dias) {
-        if (estado != EstadoPrestamo.ACTIVO) {
-            throw new BusinessRuleException("PRESTAMO_NO_ACTIVO",
-                    "Solo se renuevan prestamos activos");
-        }
-        if (hoy.isAfter(periodo.vencimiento())) {
-            throw new BusinessRuleException("PRESTAMO_VENCIDO",
-                    "No se puede renovar un prestamo vencido");
-        }
-        periodo = periodo.renovar(dias);
-        fechaHoraVencimiento = fechaHoraVencimiento.plus(java.time.Duration.ofDays(dias));
-        renovaciones++;
-        registrarEvento(new PrestamoRenovadoEvent(id, periodo.vencimiento(), renovaciones, Instant.now()));
-    }
-
-    public void renovarHasta(Instant ahora, Instant nuevoVencimiento, java.time.ZoneId zona) {
-        if (estado != EstadoPrestamo.ACTIVO || !ahora.isBefore(fechaHoraVencimiento)) {
-            throw new BusinessRuleException("PRESTAMO_NO_ACTIVO", "Solo se renuevan prestamos activos no vencidos");
-        }
-        if (!nuevoVencimiento.isAfter(fechaHoraVencimiento)) {
-            throw new BusinessRuleException("VENCIMIENTO_INVALIDO", "La renovacion debe ampliar el vencimiento");
-        }
-        periodo = new PeriodoPrestamo(periodo.inicio(), LocalDate.ofInstant(nuevoVencimiento, zona));
-        fechaHoraVencimiento = nuevoVencimiento;
-        renovaciones++;
-        registrarEvento(new PrestamoRenovadoEvent(id, periodo.vencimiento(), renovaciones, ahora));
     }
 
     public boolean estaVencido(LocalDate hoy) {

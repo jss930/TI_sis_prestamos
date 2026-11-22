@@ -111,6 +111,9 @@ class ConcurrenciaSolicitudesTest {
 
     private void limpiar(Escenario e) {
         new TransactionTemplate(transacciones).executeWithoutResult(tx -> {
+            em.createNativeQuery("DELETE FROM avisos WHERE usuario_id IN (:a, :b, :c)")
+                    .setParameter("a", e.operador).setParameter("b", e.alumnoA)
+                    .setParameter("c", e.alumnoB).executeUpdate();
             em.createNativeQuery("DELETE FROM reservas WHERE id IN (:a, :b)")
                     .setParameter("a", e.reservaA).setParameter("b", e.reservaB).executeUpdate();
             em.createNativeQuery("DELETE FROM ejemplares WHERE id = :id").setParameter("id", e.ejemplar).executeUpdate();

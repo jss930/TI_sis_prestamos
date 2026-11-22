@@ -21,7 +21,7 @@ export default function Catalogo({ catalogo, ejemplares, puedeReservar, puedeGes
   }, {}), [ejemplares])
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLocaleLowerCase('es')
-    return catalogo.filter((item) => (tipo === 'TODOS' || item.tipo === tipo)
+    return catalogo.filter((item) => item.activo && (tipo === 'TODOS' || item.tipo === tipo)
       && [item.titulo, item.detalle.isbn, descripcionItem(item)].filter(Boolean).join(' ').toLocaleLowerCase('es').includes(q))
   }, [catalogo, tipo, busqueda])
 

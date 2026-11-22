@@ -6,6 +6,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+    private final com.biblioteca.infrastructure.security.GestionCatalogoInterceptor catalogo;
+    public WebConfig(com.biblioteca.infrastructure.security.GestionCatalogoInterceptor catalogo) { this.catalogo=catalogo; }
+    @Override
+    public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(catalogo).addPathPatterns("/api/v1/catalogo/**", "/api/v1/inventario/**");
+    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {

@@ -50,6 +50,7 @@ public class CatalogoController {
     private final DesactivarCatalogoItemUseCase desactivar;
     private final ActivarCatalogoItemUseCase activar;
     private final ActualizarTituloCatalogoItemUseCase actualizarTitulo;
+    private final com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros;
 
     public CatalogoController(RegistrarLibroUseCase registrarLibro,
                               RegistrarEquipoUseCase registrarEquipo,
@@ -58,7 +59,8 @@ public class CatalogoController {
                               ObtenerCatalogoItemUseCase obtener,
                               DesactivarCatalogoItemUseCase desactivar,
                               ActivarCatalogoItemUseCase activar,
-                              ActualizarTituloCatalogoItemUseCase actualizarTitulo) {
+                              ActualizarTituloCatalogoItemUseCase actualizarTitulo,
+                              com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros) {
         this.registrarLibro = registrarLibro;
         this.registrarEquipo = registrarEquipo;
         this.registrarOtro = registrarOtro;
@@ -67,12 +69,13 @@ public class CatalogoController {
         this.desactivar = desactivar;
         this.activar = activar;
         this.actualizarTitulo = actualizarTitulo;
+        this.retiros=retiros;
     }
 
     @GetMapping
     public List<ItemResponse> listar(@RequestParam(required = false) String q,
                                      @RequestParam(required = false) TipoItem tipo) {
-        return listar.ejecutar(q, tipo).stream().map(CatalogoController::aResponse).toList();
+        return listar.ejecutar(q, tipo).stream().map(this::aResponse).toList();
     }
 
     @GetMapping("/{id}")
@@ -115,6 +118,8 @@ public class CatalogoController {
 
     @PostMapping("/{id}/activar")
     public ItemResponse activar(@PathVariable UUID id) {
+        if (retiros.estaRetirado(new CatalogoItemId(id)))
+            throw new com.biblioteca.shared.domain.BusinessRuleException("ITEM_RETIRADO", "Este titulo fue retirado de forma permanente; se conserva para los historiales");
         return aResponse(activar.ejecutar(new CatalogoItemId(id)));
     }
 
@@ -124,9 +129,9 @@ public class CatalogoController {
         return aResponse(actualizarTitulo.ejecutar(new CatalogoItemId(id), new Titulo(request.titulo())));
     }
 
-    private static ItemResponse aResponse(CatalogoItem item) {
+    private ItemResponse aResponse(CatalogoItem item) {
         return new ItemResponse(item.id().value(), item.titulo().value(), item.tipo(),
-                item.activo(), aDetalle(item.detalle()));
+                item.activo() && !retiros.estaRetirado(item.id()), aDetalle(item.detalle()));
     }
 
     private static DetalleResponse aDetalle(DetalleItem detalle) {

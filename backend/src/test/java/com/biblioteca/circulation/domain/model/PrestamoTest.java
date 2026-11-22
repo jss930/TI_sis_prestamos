@@ -104,22 +104,17 @@ class PrestamoTest {
     }
 
     @Test
-    void renovarExtiendeElVencimiento() {
-        var prestamo = activo(INICIO, VENCIMIENTO);
-
-        prestamo.renovar(INICIO.plusDays(4), 7);
-
-        assertThat(prestamo.periodo().vencimiento()).isEqualTo(VENCIMIENTO.plusDays(7));
-        assertThat(prestamo.renovaciones()).isEqualTo(1);
+    void prestamosNuevosNoTienenRenovaciones() {
+        assertThat(activo(INICIO, VENCIMIENTO).renovaciones()).isZero();
     }
 
     @Test
-    void noSeRenuevaUnPrestamoVencido() {
-        var prestamo = activo(INICIO, VENCIMIENTO);
-
-        assertThatThrownBy(() -> prestamo.renovar(VENCIMIENTO.plusDays(1), 7))
-                .isInstanceOfSatisfying(BusinessRuleException.class,
-                        ex -> assertThat(ex.codigo()).isEqualTo("PRESTAMO_VENCIDO"));
+    void conservaContadorDeRenovacionesHistoricasSinAmpliarVencimiento() {
+        var prestamo = Prestamo.reconstruir(PrestamoId.nuevo(), OPERADOR, PRESTATARIO, EJEMPLAR,
+                new PeriodoPrestamo(INICIO,VENCIMIENTO), LugarUso.EN_CAMPUS,
+                EstadoPrestamo.ACTIVO,null,2,null,Instant.now());
+        assertThat(prestamo.renovaciones()).isEqualTo(2);
+        assertThat(prestamo.periodo().vencimiento()).isEqualTo(VENCIMIENTO);
     }
 
     private static Prestamo activo(LocalDate inicio, LocalDate vencimiento) {

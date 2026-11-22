@@ -24,12 +24,13 @@ public final class Sancion extends AggregateRoot<SancionId> {
     private final SancionId id;
     private final UsuarioId usuarioId;
     private final PrestamoId prestamoId;
-    private final MotivoSancion motivo;
-    private final int diasSuspension;
-    private final MontoMulta multa;
+    private MotivoSancion motivo;
+    private int diasSuspension;
+    private MontoMulta multa;
     private final LocalDate fechaInicio;
-    private final LocalDate fechaFin;
-    private final String observaciones;
+    private LocalDate fechaFin;
+    private String observaciones;
+    private boolean multaPagada;
 
     private EstadoSancion estado;
 
@@ -103,6 +104,35 @@ public final class Sancion extends AggregateRoot<SancionId> {
         registrarEvento(new SancionCumplidaEvent(id, Instant.now()));
     }
 
+    public void modificar(MotivoSancion motivo, int dias, MontoMulta multa, String observaciones) {
+        if (estado != EstadoSancion.ACTIVA)
+            throw new BusinessRuleException("SANCION_NO_ACTIVA", "Solo se modifican sanciones activas");
+        if (dias < 0 || (dias == 0 && multa.monto().signum() == 0))
+            throw new DomainException("SANCION_VACIA", "Indica dias de suspension o una multa");
+        if (multa.monto().compareTo(this.multa.monto()) != 0) multaPagada = false;
+        this.motivo = Objects.requireNonNull(motivo);
+        this.diasSuspension = dias;
+        this.multa = Objects.requireNonNull(multa);
+        this.fechaFin = fechaInicio.plusDays(dias);
+        this.observaciones = normalizar(observaciones);
+    }
+
+    public void confirmarPago() {
+        if (estado != EstadoSancion.ACTIVA || multa.monto().signum() <= 0 || multaPagada)
+            throw new BusinessRuleException("PAGO_NO_APLICABLE", "No hay multa pendiente de pago");
+        multaPagada = true;
+    }
+
+    public void exigirCumplimiento(LocalDate hoy) {
+        if (hoy.isBefore(fechaFin) || (multa.monto().signum() > 0 && !multaPagada))
+            throw new BusinessRuleException("SANCION_PENDIENTE", "Aun queda suspension o multa pendiente");
+    }
+
+    public boolean multaPagada() { return multaPagada; }
+
+    /** Solo para rehidratar el estado persistido. */
+    public void reconstruirPago(boolean pagada) { this.multaPagada = pagada; }
+
     public void anular(String motivoAnulacion) {
         if (estado != EstadoSancion.ACTIVA) {
             throw new BusinessRuleException("SANCION_NO_ACTIVA",
@@ -118,7 +148,7 @@ public final class Sancion extends AggregateRoot<SancionId> {
     public boolean estaVigente(LocalDate fecha) {
         return estado == EstadoSancion.ACTIVA
                 && !fecha.isBefore(fechaInicio)
-                && fecha.isBefore(fechaFin);
+                && (fecha.isBefore(fechaFin) || (multa.monto().signum() > 0 && !multaPagada));
     }
 
     private static String normalizar(String valor) {

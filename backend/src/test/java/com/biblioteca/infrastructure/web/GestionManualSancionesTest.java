@@ -1,0 +1,202 @@
+package com.biblioteca.infrastructure.web;
+
+import com.biblioteca.catalog.domain.repository.CatalogoItemRepository;
+import com.biblioteca.circulation.domain.model.*;
+import com.biblioteca.circulation.domain.repository.PrestamoRepository;
+import com.biblioteca.circulation.domain.vo.PeriodoPrestamo;
+import com.biblioteca.identity.domain.model.*;
+import com.biblioteca.identity.domain.repository.UsuarioRepository;
+import com.biblioteca.infrastructure.security.TokenService;
+import com.biblioteca.inventory.domain.repository.EjemplarRepository;
+import com.biblioteca.penalties.domain.repository.SancionRepository;
+import com.biblioteca.penalties.domain.vo.SancionId;
+import com.biblioteca.shared.application.port.AvisosPort;
+import com.biblioteca.support.Fixtures;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.*;
+import java.util.UUID;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class GestionManualSancionesTest {
+    @Autowired MockMvc mvc;
+    @Autowired UsuarioRepository usuarios;
+    @Autowired CatalogoItemRepository catalogo;
+    @Autowired EjemplarRepository ejemplares;
+    @Autowired PrestamoRepository prestamos;
+    @Autowired SancionRepository sanciones;
+    @Autowired TokenService tokens;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired AvisosPort avisos;
+    @Autowired com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    @Autowired jakarta.persistence.EntityManager em;
+    @MockBean Clock clock;
+    Usuario admin, alumno;
+    Instant ahora=Instant.parse("2026-11-17T18:00:00Z");
+
+    @BeforeEach void preparar() {
+        when(clock.instant()).thenReturn(ahora);
+        when(clock.getZone()).thenReturn(ZoneId.of("America/Lima"));
+        admin=usuarios.guardar(Fixtures.bibliotecario());
+        alumno=usuarios.guardar(Fixtures.alumnoValidado());
+        // Los controladores de calendario usan JDBC; hacer visibles las filas JPA del fixture.
+        em.flush();
+    }
+    String token(Usuario u) { return "Bearer "+tokens.generar(u.id().value(),u.email().value()); }
+    String alta() { return """
+            {"usuarioId":"%s","motivo":"RETRASO","diasSuspension":1,"multa":15.50,"observaciones":"Devolucion tardia evaluada manualmente"}
+            """.formatted(alumno.id().value()); }
+    String crear() throws Exception {
+        String cuerpo=mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin))
+                .contentType("application/json").content(alta()))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return json.readTree(cuerpo).get("id").asText();
+    }
+    Prestamo prestamo() {
+        var libro=catalogo.guardar(Fixtures.libro());
+        var copia=Fixtures.ejemplarDisponible(libro.id()); copia.prestar(); ejemplares.guardar(copia);
+        return prestamos.guardar(Prestamo.registrar(admin.id(),alumno.id(),copia.id(),
+                new PeriodoPrestamo(LocalDate.of(2026,11,17),LocalDate.of(2026,11,17)), LugarUso.EN_CAMPUS,
+                ahora.minusSeconds(4*3600),ahora.minusSeconds(2*3600)));
+    }
+    @Test void soloAdministradorGeneralConPermisoPuedeSancionar() throws Exception {
+        var personal=usuarios.guardar(Fixtures.docenteValidado());
+        personal.otorgarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(personal);
+        mvc.perform(post("/api/v1/sanciones").header("Authorization",token(personal))
+                .contentType("application/json").content(alta())).andExpect(status().isForbidden());
+        admin.revocarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(admin);
+        mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin))
+                .contentType("application/json").content(alta())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/sanciones/incidencias").header("Authorization",token(admin)))
+                .andExpect(status().isForbidden());
+    }
+    @Test void registrarModificarRevocarConservaHistorialYAviso() throws Exception {
+        String id=crear();
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(admin))
+                .contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":2,"multa":20,"observaciones":"Dano documentado","justificacion":"Correccion tras inspeccion"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.multa").value(20));
+        mvc.perform(post("/api/v1/sanciones/"+id+"/revocar").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Error administrativo comprobado\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ANULADA"));
+        mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+        assertThat(sanciones.existeActivaPara(alumno.id(),LocalDate.of(2026,11,17))).isFalse();
+        mvc.perform(get("/api/v1/avisos").header("Authorization",token(alumno)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.noLeidos").value(3));
+    }
+    @Test void multaPendienteBloqueaAunqueTermineLaSuspension() throws Exception {
+        String id=crear();
+        assertThat(sanciones.existeActivaPara(alumno.id(),LocalDate.of(2026,12,1))).isTrue();
+        mvc.perform(post("/api/v1/sanciones/"+id+"/cumplir").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Intento antes de tiempo\"}")).andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/sanciones/"+id+"/pago").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Recibo interno 123\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.multaPagada").value(true));
+        assertThat(sanciones.existeActivaPara(alumno.id(),LocalDate.of(2026,11,17))).isTrue();
+        when(clock.instant()).thenReturn(ahora.plusSeconds(2*86400));
+        mvc.perform(post("/api/v1/sanciones/"+id+"/cumplir").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Suspension cumplida y pago verificado\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("CUMPLIDA"));
+    }
+    @Test void devolucionTardiaNoSancionaAutomaticamenteYGeneraIncidencia() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json")
+                .content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false}"))
+                .andExpect(status().isOk());
+        assertThat(sanciones.listarPorUsuario(alumno.id())).isEmpty();
+        mvc.perform(get("/api/v1/sanciones/incidencias").header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].diasSugeridos").value(1));
+        mvc.perform(post("/api/v1/sanciones/incidencias/"+p.id().value()+"/descartar")
+                .header("Authorization",token(admin)).contentType("application/json").content("{\"motivo\":\"Incidente justificado\"}"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT resuelta FROM incidencias_devolucion WHERE prestamo_id=?",Boolean.class,p.id().value())).isTrue();
+    }
+    @Test void devolucionYMultaSeGuardanJuntasSinSancionDuplicada() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json").content("""
+                {"estadoFisico":"DANADO","accesoriosFaltantes":false,"observaciones":"Pantalla rota",
+                 "sancion":{"motivo":"DANO","diasSuspension":1,"multa":50,"observaciones":"Reparacion segun inspeccion"}}
+                """)).andExpect(status().isOk());
+        assertThat(sanciones.listarPorUsuario(alumno.id())).hasSize(1);
+        mvc.perform(get("/api/v1/sanciones/incidencias").header("Authorization",token(admin)))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+    @Test void recibirSinPermisoDeSancionesNoImpideDevolver() throws Exception {
+        var p=prestamo();
+        admin.revocarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(admin);
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json")
+                .content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false}")).andExpect(status().isOk());
+        assertThat(prestamos.buscarPorId(p.id()).orElseThrow().estado()).isEqualTo(EstadoPrestamo.DEVUELTO);
+    }
+    @Test void multaSinPermisoNoPuedeCerrarElPrestamo() throws Exception {
+        var p=prestamo();
+        admin.revocarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(admin);
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json").content("""
+                {"estadoFisico":"DISPONIBLE","accesoriosFaltantes":false,
+                 "sancion":{"motivo":"RETRASO","diasSuspension":1,"multa":0,"observaciones":"No autorizado"}}
+                """)).andExpect(status().isForbidden());
+        assertThat(prestamos.buscarPorId(p.id()).orElseThrow().estado()).isEqualTo(EstadoPrestamo.ACTIVO);
+    }
+    @Test void avisosSonPrivadosYSeDeduplican() throws Exception {
+        avisos.personal(alumno.id(),"unico","CUENTA","Cuenta validada","/mi-cuenta");
+        avisos.personal(alumno.id(),"unico","CUENTA","Cuenta validada","/mi-cuenta");
+        var respuesta=mvc.perform(get("/api/v1/avisos").header("Authorization",token(alumno)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.noLeidos").value(1)).andReturn().getResponse().getContentAsString();
+        String id=json.readTree(respuesta).get("avisos").get(0).get("id").asText();
+        mvc.perform(post("/api/v1/avisos/"+id+"/leer").header("Authorization",token(admin))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/avisos/"+id+"/leer").header("Authorization",token(alumno))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/avisos").header("Authorization",token(alumno))).andExpect(jsonPath("$.noLeidos").value(0));
+        mvc.perform(get("/api/v1/avisos")).andExpect(status().isUnauthorized());
+    }
+    @Test void escrituraDeCatalogoRequierePermiso() throws Exception {
+        mvc.perform(post("/api/v1/catalogo/equipos").contentType("application/json")
+                .content("{\"titulo\":\"Equipo\",\"marca\":\"Marca\",\"modelo\":\"Modelo\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/catalogo/equipos").header("Authorization",token(alumno)).contentType("application/json")
+                .content("{\"titulo\":\"Equipo\",\"marca\":\"Marca\",\"modelo\":\"Modelo\"}")).andExpect(status().isForbidden());
+    }
+    @Test void calendarioPermiteCierresSoloAlAdministrador() throws Exception {
+        mvc.perform(get("/api/v1/calendario").param("anio","2026")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.feriados").isArray());
+        mvc.perform(post("/api/v1/calendario/cierres/2099-11-19").header("Authorization",token(alumno))
+                .contentType("application/json").content("{\"motivo\":\"Cierre local\"}")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/calendario/cierres/2099-11-19").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Cierre local\"}")).andExpect(status().isOk());
+        assertThat(calendario.esHabil(LocalDate.of(2099,11,19))).isFalse();
+        mvc.perform(delete("/api/v1/calendario/cierres/2099-11-19").header("Authorization",token(admin))).andExpect(status().isOk());
+        assertThat(calendario.esHabil(LocalDate.of(2099,11,19))).isTrue();
+    }
+    @Test void noSeCierraUnDiaConDevolucionPendiente() throws Exception {
+        prestamo(); em.flush();
+        mvc.perform(post("/api/v1/calendario/cierres/2026-11-17").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Cierre local\"}")).andExpect(status().isConflict());
+    }
+    @Test void retiroOcultaCatalogoSinBorrarHistorial() throws Exception {
+        var p=prestamo(); em.flush();
+        UUID item=ejemplares.buscarPorId(p.ejemplarId()).orElseThrow().catalogoItemId().value();
+        jdbc.update("INSERT INTO catalogo_retiros(catalogo_item_id) VALUES(?)",item);
+        mvc.perform(get("/api/v1/catalogo/"+item)).andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(false));
+        mvc.perform(post("/api/v1/catalogo/"+item+"/activar").header("Authorization",token(admin))).andExpect(status().isConflict());
+        assertThat(prestamos.buscarPorId(p.id())).isPresent();
+    }
+}

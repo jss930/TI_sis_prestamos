@@ -46,7 +46,7 @@ import java.util.UUID;
 
 /**
  * Datos de demostracion con IDs fijos para poder copiar y pegar los curl.
- * Solo se cargan con el perfil "demo" (el perfil por defecto).
+ * Solo se cargan al activar explicitamente el perfil "demo".
  */
 @Configuration
 @Profile("demo")
@@ -78,7 +78,7 @@ public class DemoDataConfig {
         return args -> {
             if (!usuarios.listarTodos().isEmpty()) {
                 log.info("Datos demo no cargados: la base ya contiene usuarios.");
-                ampliada.cargar();
+                // La carga ampliada se retiro del arranque para no reintroducir recursos archivados.
                 return;
             }
 
@@ -235,7 +235,7 @@ public class DemoDataConfig {
                     docente.id().value(), libro.id().value(), laptop.id().value(),
                     libro1.id().value(), libro2.id().value(), laptop1.id().value(),
                     vencido.id().value());
-            ampliada.cargar();
+            // No cargar el catalogo ampliado automaticamente.
         };
     }
 }

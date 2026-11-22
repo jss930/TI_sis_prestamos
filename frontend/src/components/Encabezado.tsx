@@ -1,6 +1,8 @@
 import type { Pagina } from '../types'
 
 const TITULOS: Record<Pagina, [string, string]> = {
+  avisos: ['Avisos', 'Movimientos de tu cuenta, reservas, préstamos y sanciones.'],
+  calendario: ['Calendario', 'Días de atención, feriados y cierres institucionales.'],
   actividad: ['Mi actividad', 'Tus préstamos activos, reservas e historial personal.'],
   resumen: ['Resumen general', 'Consulta la actividad de préstamos de hoy.'],
   'mi-cuenta': ['Mi cuenta', 'Consulta el estado y los datos de tu cuenta institucional.'],
@@ -10,7 +12,7 @@ const TITULOS: Record<Pagina, [string, string]> = {
   'mis-reservas': ['Mis solicitudes', 'Aprobación, recogida y estado de tus solicitudes.'],
   'reservas': ['Solicitudes pendientes', 'Aprueba reservas y confirma la entrega física.'],
   prestamos: ['Préstamos y devoluciones', 'Atiende los préstamos activos y recibe devoluciones.'],
-  sanciones: ['Sanciones', 'Restricciones informadas por el sistema.'],
+  sanciones: ['Gestión de sanciones', 'Registro manual, multas, modificaciones y revocaciones.'],
   administracion: ['Panel administrador', 'Administra los recursos y la configuración de la biblioteca.'],
   'catalogo-gestion': ['Gestión del catálogo', 'Administra títulos y ejemplares.'],
   'catalogo-nuevo': ['Nuevo título', 'Registra un nuevo recurso.'],

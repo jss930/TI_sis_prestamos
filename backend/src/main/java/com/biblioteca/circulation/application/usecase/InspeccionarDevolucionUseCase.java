@@ -23,6 +23,11 @@ public class InspeccionarDevolucionUseCase {
     private final RegistrarDevolucionUseCase devolver;
     private final InspeccionDevolucionRepository inspecciones;
     private final Clock clock;
+    private com.biblioteca.circulation.application.port.IncidenciasDevolucionPort incidencias;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurarIncidencias(com.biblioteca.circulation.application.port.IncidenciasDevolucionPort incidencias) {
+        this.incidencias = incidencias;
+    }
 
     public InspeccionarDevolucionUseCase(UsuarioRepository usuarios, PrestamoRepository prestamos,
             RegistrarDevolucionUseCase devolver, InspeccionDevolucionRepository inspecciones, Clock clock) {
@@ -37,12 +42,19 @@ public class InspeccionarDevolucionUseCase {
             EstadoFisico estadoFisico, boolean accesoriosFaltantes, String observaciones) {
         exigirOperador(operadorId);
         // Serializa las recepciones del mismo prestamo; devolucion y auditoria son atomicas.
-        prestamos.buscarPorIdParaActualizar(prestamoId)
+        var prestamo = prestamos.buscarPorIdParaActualizar(prestamoId)
                 .orElseThrow(() -> new NotFoundException("Prestamo", prestamoId.value()));
         InspeccionDevolucion inspeccion = new InspeccionDevolucion(prestamoId.value(),
                 operadorId.value(), estadoFisico, accesoriosFaltantes, observaciones, clock.instant());
         devolver.ejecutar(new RegistrarDevolucionCommand(prestamoId, inspeccion.estadoResultante()));
         inspecciones.guardar(inspeccion);
+        int dias = com.biblioteca.penalties.domain.policy.SugerenciaRetraso.dias(prestamo.fechaHoraVencimiento(), clock.instant());
+        if (incidencias != null && (dias > 0 || estadoFisico != EstadoFisico.DISPONIBLE || accesoriosFaltantes)) {
+            String detalle = observaciones == null ? "" : observaciones;
+            incidencias.registrar(prestamoId, operadorId, "Prestamo " + prestamoId.value()
+                    + ". Estado: " + estadoFisico + ". Accesorios faltantes: " + accesoriosFaltantes
+                    + ". Dias sugeridos: " + dias + ". " + detalle.substring(0, Math.min(500, detalle.length())));
+        }
         return inspeccion;
     }
 

@@ -39,6 +39,11 @@ public class SancionJpaAdapter implements SancionRepository {
     }
 
     @Override
+    public Optional<Sancion> buscarPorIdParaActualizar(SancionId id) {
+        return repositorio.bloquear(id.value()).map(SancionJpaAdapter::aDominio);
+    }
+
+    @Override
     public List<Sancion> listarTodas() {
         return repositorio.findAll().stream().map(SancionJpaAdapter::aDominio).toList();
     }
@@ -51,8 +56,7 @@ public class SancionJpaAdapter implements SancionRepository {
 
     @Override
     public boolean existeActivaPara(UsuarioId usuarioId, LocalDate fecha) {
-        return repositorio.existsByUsuarioIdAndEstadoAndFechaInicioLessThanEqualAndFechaFinGreaterThan(
-                usuarioId.value(), EstadoSancion.ACTIVA, fecha, fecha);
+        return listarPorUsuario(usuarioId).stream().anyMatch(s -> s.estaVigente(fecha));
     }
 
     @Override
@@ -73,15 +77,18 @@ public class SancionJpaAdapter implements SancionRepository {
         entidad.fechaFin = sancion.fechaFin();
         entidad.estado = sancion.estado();
         entidad.observaciones = sancion.observaciones();
+        entidad.multaPagada = sancion.multaPagada();
         return entidad;
     }
 
     private static Sancion aDominio(SancionJpaEntity entidad) {
-        return Sancion.reconstruir(new SancionId(entidad.id),
+        Sancion sancion = Sancion.reconstruir(new SancionId(entidad.id),
                 new UsuarioId(entidad.usuarioId),
                 entidad.prestamoId == null ? null : new PrestamoId(entidad.prestamoId),
                 entidad.motivo, entidad.diasSuspension,
                 new MontoMulta(entidad.multa, entidad.moneda),
                 entidad.fechaInicio, entidad.fechaFin, entidad.estado, entidad.observaciones);
+        sancion.reconstruirPago(entidad.multaPagada);
+        return sancion;
     }
 }

@@ -9,6 +9,7 @@ import java.time.Clock;
 
 @Configuration
 @EnableScheduling
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="biblioteca.tareas", havingValue="true", matchIfMissing=true)
 public class ExpiracionSolicitudesConfig {
     private final ReservaRepository reservas;
     private final ExpirarSolicitudUseCase expirar;

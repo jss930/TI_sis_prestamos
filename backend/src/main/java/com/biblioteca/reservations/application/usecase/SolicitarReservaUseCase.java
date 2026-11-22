@@ -43,6 +43,12 @@ public class SolicitarReservaUseCase {
     private final DisponibilidadProgramadaPort disponibilidad;
     private final PoliticaPrestamo politicaPrestamo;
     private final ContarPrestamosActivosPort contarPrestamos;
+    private com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    private com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros;
+    @Autowired
+    public void configurarRetiros(com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros) { this.retiros=retiros; }
+    @Autowired
+    public void configurarCalendario(com.biblioteca.shared.application.port.CalendarioAtencionPort calendario) { this.calendario=calendario; }
 
     @Autowired
     public SolicitarReservaUseCase(UsuarioRepository usuarios,
@@ -81,7 +87,7 @@ public class SolicitarReservaUseCase {
 
         CatalogoItem item = catalogo.buscarPorId(command.catalogoItemId())
                 .orElseThrow(() -> new NotFoundException("Item de catalogo", command.catalogoItemId().value()));
-        if (!item.activo()) {
+        if (!item.activo() || (retiros != null && retiros.estaRetirado(item.id()))) {
             throw new BusinessRuleException("ITEM_INACTIVO", "El item esta fuera de circulacion");
         }
 
@@ -92,6 +98,7 @@ public class SolicitarReservaUseCase {
         com.biblioteca.circulation.domain.policy.PoliticaPlazoPrestamo.validar(
                 command.inicioReserva(), command.finReserva(), command.lugarUso(),
                 prestatario.perfil(), item.tipo(), politicaPrestamo);
+        if (calendario != null) calendario.validar(command.inicioReserva(), command.finReserva());
         if (command.lugarUso() == com.biblioteca.circulation.domain.model.LugarUso.DOMICILIO
                 && !politicaPrestamo.permiteDomicilio(prestatario.perfil(), item.tipo())) {
             throw new BusinessRuleException("DOMICILIO_NO_PERMITIDO",

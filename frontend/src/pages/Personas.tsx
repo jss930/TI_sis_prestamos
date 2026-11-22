@@ -27,7 +27,7 @@ const PERMISOS: Array<{ id: PermisoOperativo; texto: string }> = [
   { id: 'REGISTRAR_DEVOLUCION', texto: 'Registrar devoluciones' },
   { id: 'VALIDAR_USUARIO_PROVISIONAL', texto: 'Validar cuentas' },
   { id: 'GESTIONAR_CATALOGO', texto: 'Gestionar catálogo' },
-  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones' },
+  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones (requiere también Administrar sistema)' },
   { id: 'GESTIONAR_USUARIOS', texto: 'Gestionar usuarios' },
 ]
 export default function Personas({ usuarios, permisos, operadorId, crearUsuario, validarUsuario,

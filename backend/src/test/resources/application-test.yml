@@ -13,3 +13,4 @@ spring:
 
 biblioteca:
   persistence: jpa
+  tareas: false

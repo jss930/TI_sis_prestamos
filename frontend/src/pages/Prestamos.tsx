@@ -7,8 +7,9 @@ import { mensajeDeError } from '../services/api'
 import type { CatalogoItem, Ejemplar, NuevaInspeccionDevolucion, InspeccionDevolucion, Prestamo, Usuario } from '../types'
 import { nombreUsuario, etiquetaLugar, tituloDeEjemplar, fechaHoraLima } from '../utils/format'
 
-export default function Prestamos({ prestamos, usuarios, catalogo, ejemplares, puedeOperar, puedeDevolver, devolverPrestamo }: {
+export default function Prestamos({ prestamos, usuarios, catalogo, ejemplares, puedeOperar, puedeDevolver, puedeSancionar, devolverPrestamo }: {
   prestamos: Prestamo[]; usuarios: Usuario[]; catalogo: CatalogoItem[]; ejemplares: Ejemplar[]; puedeOperar: boolean; puedeDevolver: boolean;
+  puedeSancionar: boolean;
   devolverPrestamo: (id: string, inspeccion: NuevaInspeccionDevolucion) => Promise<InspeccionDevolucion>
 }) {
   const navegar = useNavigate(); const location = useLocation(); const [q, setQ] = useState(''); const [seleccionado, setSeleccionado] = useState<Prestamo | null>(null); const [enviando, setEnviando] = useState(false); const [mensaje, setMensaje] = useState<string | null>((location.state as { mensaje?: string } | null)?.mensaje ?? null); const [error, setError] = useState<string | null>(null)
@@ -26,7 +27,7 @@ export default function Prestamos({ prestamos, usuarios, catalogo, ejemplares, p
   return <>
     <section className="catalogo-toolbar"><label className="busqueda-catalogo">Buscar préstamo<input className="buscador" type="search" value={q} onChange={(e) => { setQ(e.target.value); setLimite(10) }} placeholder="Persona, correo o bien" /></label>{puedeOperar && <button className="boton primario" disabled={enviando} onClick={() => navegar('/prestamos/nuevo')}>+ Registrar préstamo</button>}</section>
     {mensaje && <div className="aviso correcto-aviso" role="status">✓ {mensaje}</div>}{error && <div className="aviso error-aviso">{error}</div>}
-    {seleccionado && <FormularioInspeccion bien={tituloDeEjemplar(ejemplares, catalogo, seleccionado.ejemplarId)} persona={nombreUsuario(usuarios, seleccionado.prestatarioId)} enviando={enviando} confirmar={(i) => devolver(seleccionado, i)} cancelar={() => setSeleccionado(null)} />}
+    {seleccionado && <FormularioInspeccion key={seleccionado.id} bien={tituloDeEjemplar(ejemplares, catalogo, seleccionado.ejemplarId)} persona={nombreUsuario(usuarios, seleccionado.prestatarioId)} vencimiento={seleccionado.fechaHoraVencimiento} puedeSancionar={puedeSancionar} enviando={enviando} confirmar={(i) => devolver(seleccionado, i)} cancelar={() => setSeleccionado(null)} />}
     <section className="panel"><div className="panel-titulo"><div><h2>Préstamos activos</h2><p>Mostrando {Math.min(limite, filas.length)} de {filas.length}. Las devoluciones e inspecciones cerradas se consultan en Reportes.</p></div></div>
       <Tabla filas={filas.slice(0, limite)} columnas={columnas} vacio="No hay préstamos activos que coincidan" />
       {limite < filas.length && <div className="acciones-fila"><button className="boton secundario" type="button" onClick={() => setLimite((n) => n + 10)}>Ver 10 más</button></div>}

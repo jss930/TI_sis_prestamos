@@ -26,7 +26,7 @@ export default function ReservaNueva({ itemId, catalogo, perfil, reservar }: Pro
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  if (!itemId || !item) {
+  if (!itemId || !item || !item.activo) {
     return (
       <div className="empty-state pagina-no-encontrada">
         <strong>{itemId ? 'Título no disponible' : 'Enlace de reserva inválido'}</strong>

@@ -26,6 +26,14 @@ public class ReprogramarReservaUseCase {
     private final com.biblioteca.identity.domain.repository.UsuarioRepository usuarios;
     private final com.biblioteca.catalog.domain.repository.CatalogoItemRepository catalogo;
     private final com.biblioteca.circulation.domain.policy.PoliticaPrestamo politica;
+    private com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    private com.biblioteca.shared.application.port.AvisosPort avisos;
+    private com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurarRetiros(com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros) { this.retiros=retiros; }
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurar(com.biblioteca.shared.application.port.CalendarioAtencionPort calendario,
+                           com.biblioteca.shared.application.port.AvisosPort avisos) { this.calendario=calendario; this.avisos=avisos; }
 
     public ReprogramarReservaUseCase(ReservaRepository reservas, Clock clock, ZoneId zona,
                                      EjemplarRepository ejemplares,
@@ -56,8 +64,11 @@ public class ReprogramarReservaUseCase {
             throw new BusinessRuleException("USUARIO_NO_HABILITADO", "La cuenta no puede reprogramar reservas");
         var item = catalogo.buscarPorId(reserva.catalogoItemId())
                 .orElseThrow(() -> new NotFoundException("Item", reserva.catalogoItemId().value()));
+        if (!item.activo() || (retiros != null && retiros.estaRetirado(item.id())))
+            throw new BusinessRuleException("ITEM_INACTIVO", "El titulo esta retirado del catalogo");
         com.biblioteca.circulation.domain.policy.PoliticaPlazoPrestamo.validar(
                 inicio, fin, reserva.lugarUso(), usuario.perfil(), item.tipo(), politica);
+        if (calendario != null) calendario.validar(inicio, fin);
         if (ejemplares.listarPorItem(reserva.catalogoItemId()).stream().noneMatch(e -> e.puedeProgramarse()
                 && disponibilidad.estaLibre(e.id(), inicio, fin, reserva.id()))) {
             throw new BusinessRuleException("EJEMPLAR_NO_DISPONIBLE",
@@ -65,6 +76,8 @@ public class ReprogramarReservaUseCase {
         }
         reserva.reprogramar(inicio, fin, clock.instant(), zona);
         reservas.guardar(reserva);
+        if (avisos != null) avisos.personal(usuarioId, "reprogramacion:"+reservaId.value()+":"+clock.instant(),
+                "RESERVA", "El horario de tu reserva fue actualizado.", "/mi-actividad?tab=reservas");
         return reserva;
     }
 }

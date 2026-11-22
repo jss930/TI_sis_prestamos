@@ -19,6 +19,7 @@ import type {
 
   Sancion,
   Usuario,
+  DatosSancion, CambioSancion, Incidencia, Aviso, Calendario,
 } from '../types'
 
 const API_BASE_URL = (
@@ -27,6 +28,7 @@ const API_BASE_URL = (
 
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   HORARIO_REQUERIDO: 'Selecciona la fecha y hora inicial y final.',
+  DIA_NO_HABIL: 'Solo se atiende de lunes a viernes, sin feriados ni cierres institucionales.',
   ANTICIPACION_INSUFICIENTE: 'La reserva debe hacerse con al menos 30 minutos de anticipación.',
   DURACION_RESERVA_INSUFICIENTE: 'La reserva debe durar al menos una hora.',
   DURACION_PRESTAMO_INSUFICIENTE: 'El préstamo debe durar al menos una hora.',
@@ -55,7 +57,6 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   PRESTAMO_VENCIDO_PENDIENTE: 'El usuario tiene un préstamo vencido sin devolver.',
   LIMITE_PRESTAMOS: 'El usuario alcanzó el máximo de préstamos simultáneos.',
   LIMITE_RESERVAS: 'El usuario alcanzó el máximo de reservas activas.',
-  LIMITE_RENOVACIONES: 'El préstamo alcanzó el máximo de renovaciones permitidas.',
   DOMICILIO_NO_PERMITIDO: 'El perfil no puede llevar este tipo de bien a domicilio.',
   OPERADOR_NO_HABILITADO: 'El operador no tiene permiso para realizar esta operación.',
   ITEM_INACTIVO: 'El bien está fuera de circulación.',
@@ -132,6 +133,21 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  getAvisos: (pagina = 0) => solicitar<{ avisos: Aviso[]; noLeidos: number }>(`/avisos?pagina=${pagina}`),
+  leerAviso: (id: string) => solicitar<void>(`/avisos/${id}/leer`, { method: 'POST' }),
+  leerTodosAvisos: () => solicitar<void>('/avisos/leer-todos', { method: 'POST' }),
+  getCalendario: (anio: number) => solicitar<Calendario>(`/calendario?anio=${anio}`),
+  guardarCierre: (fecha: string, motivo: string) => solicitar<void>(`/calendario/cierres/${fecha}`, { method: 'POST', body: JSON.stringify({ motivo }) }),
+  quitarCierre: (fecha: string) => solicitar<void>(`/calendario/cierres/${fecha}`, { method: 'DELETE' }),
+  getIncidencias: () => solicitar<Incidencia[]>('/sanciones/incidencias'),
+  descartarIncidencia: (id: string, motivo: string) => solicitar<void>(`/sanciones/incidencias/${id}/descartar`, { method: 'POST', body: JSON.stringify({ motivo }) }),
+  crearSancion: (s: DatosSancion & { usuarioId: string; prestamoId?: string }) =>
+    solicitar<Sancion>('/sanciones', { method: 'POST', body: JSON.stringify(s) }),
+  modificarSancion: (id: string, s: DatosSancion & { justificacion: string }) =>
+    solicitar<Sancion>(`/sanciones/${id}`, { method: 'PATCH', body: JSON.stringify(s) }),
+  accionSancion: (id: string, accion: 'revocar' | 'pago' | 'cumplir', motivo: string) =>
+    solicitar<Sancion>(`/sanciones/${id}/${accion}`, { method: 'POST', body: JSON.stringify({ motivo }) }),
+  historialSancion: (id: string) => solicitar<CambioSancion[]>(`/sanciones/${id}/historial`),
   getHistorial: (tipo: 'general' | 'usuario' | 'ejemplar', id: string,
     filtros: { desde: string; hasta: string; estado: string; busqueda?: string }, pagina = 0, completo = false) => {
     const parametros = new URLSearchParams()
@@ -149,10 +165,6 @@ export const api = {
   getUsuarios: () => solicitar<Usuario[]>('/usuarios'),
   getEjemplares: () => solicitar<Ejemplar[]>('/inventario/ejemplares'),
   getPrestamos: () => solicitar<Prestamo[]>('/prestamos?estado=ACTIVO'),
-  renovarPrestamo: (id: string, nuevoVencimiento: string) =>
-    solicitar<Prestamo>(`/prestamos/${id}/renovacion`, {
-      method: 'POST', body: JSON.stringify({ nuevoVencimiento }),
-    }),
   getSanciones: () => solicitar<Sancion[]>('/sanciones'),
   crearPrestamo: (prestamo: NuevoPrestamo) =>
     solicitar<Prestamo>('/prestamos', {
