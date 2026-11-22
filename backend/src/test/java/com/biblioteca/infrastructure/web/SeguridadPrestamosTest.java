@@ -57,10 +57,10 @@ class SeguridadPrestamosTest {
     String ruta(Prestamo p) { return "/api/v1/prestamos/" + p.id().value(); }
 
     @Test
-    void listadoDetalleYRenovacionExigenToken() throws Exception {
+    void listadoYDetalleExigenTokenYNoExisteRenovacion() throws Exception {
         mvc.perform(get("/api/v1/prestamos")).andExpect(status().isUnauthorized());
         mvc.perform(get(ruta(propio))).andExpect(status().isUnauthorized());
-        mvc.perform(post(ruta(propio) + "/renovacion")).andExpect(status().isUnauthorized());
+        mvc.perform(post(ruta(propio) + "/renovacion")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/prestamos").header("Authorization", "Bearer invalido"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/reservas")).andExpect(status().isUnauthorized());
@@ -77,7 +77,7 @@ class SeguridadPrestamosTest {
         mvc.perform(get("/api/v1/prestamos").param("prestatarioId", otro.id().value().toString())
                 .header("Authorization", token(alumno))).andExpect(status().isForbidden());
         mvc.perform(post(ruta(ajeno) + "/renovacion").header("Authorization", token(alumno)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -98,6 +98,7 @@ class SeguridadPrestamosTest {
         mvc.perform(get("/api/v1/sanciones").param("usuarioId", otro.id().value().toString())
                 .header("Authorization", token(alumno))).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/sanciones/" + java.util.UUID.randomUUID() + "/cumplir")
+                .contentType("application/json").content("{\"motivo\":\"No autorizado\"}")
                 .header("Authorization", token(alumno))).andExpect(status().isForbidden());
     }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { NuevaInspeccionDevolucion } from '../types'
+import { diasSugeridosRetraso } from '../utils/plazos'
+import { useAhora } from '../hooks/useAhora'
 
 interface Props {
   bien: string
@@ -7,8 +9,14 @@ interface Props {
   enviando: boolean
   confirmar: (inspeccion: NuevaInspeccionDevolucion) => Promise<void>
   cancelar: () => void
+  vencimiento: string
+  puedeSancionar: boolean
 }
-export default function FormularioInspeccion({ bien, persona, enviando, confirmar, cancelar }: Props) {
+export default function FormularioInspeccion({ bien, persona, enviando, confirmar, cancelar, vencimiento, puedeSancionar }: Props) {
+  const ahora = useAhora()
+  const sugeridos = diasSugeridosRetraso(vencimiento, new Date(ahora))
+  const [registrarSancion, setRegistrarSancion] = useState(false)
+  const [sancion, setSancion] = useState({ motivo: 'RETRASO' as 'RETRASO' | 'DANO' | 'PERDIDA', diasSuspension: sugeridos, multa: 0, observaciones: '' })
   const [inspeccion, setInspeccion] = useState<NuevaInspeccionDevolucion>({
     estadoFisico: 'DISPONIBLE', accesoriosFaltantes: false, observaciones: '',
   })
@@ -24,7 +32,11 @@ export default function FormularioInspeccion({ bien, persona, enviando, confirma
       return
     }
     setError(null)
-    await confirmar({ ...inspeccion, observaciones: inspeccion.observaciones.trim() })
+    if (registrarSancion && !sancion.diasSuspension && !sancion.multa) {
+      setError('Indica días de suspensión o una multa.'); return
+    }
+    await confirmar({ ...inspeccion, observaciones: inspeccion.observaciones.trim(),
+      ...(registrarSancion && puedeSancionar ? { sancion } : {}) })
   }
   return <section className="panel formulario formulario-inspeccion">
     <h2>Inspección de devolución</h2>
@@ -50,6 +62,19 @@ export default function FormularioInspeccion({ bien, persona, enviando, confirma
         </label>
         {inspeccion.accesoriosFaltantes && inspeccion.estadoFisico === 'DISPONIBLE' &&
           <p className="aviso">El ejemplar quedará en revisión y no estará disponible para préstamos.</p>}
+        <h3>Sanción y multa</h3>
+        <p>Retraso: {Math.max(0, Math.floor((ahora-Date.parse(vencimiento))/60000))} minuto(s). Suspensión sugerida: {sugeridos} día(s).</p>
+        <p>Hasta una hora de retraso no se sugiere sanción. La decisión y la multa son manuales.</p>
+        {puedeSancionar ? <>
+          <label><input type="checkbox" checked={registrarSancion} onChange={(e) => setRegistrarSancion(e.target.checked)} /> Registrar sanción con la devolución</label>
+          {registrarSancion && <div className="campos dos">
+            <label>Motivo<select value={sancion.motivo} onChange={(e) => setSancion({ ...sancion, motivo:e.target.value as typeof sancion.motivo })}><option value="RETRASO">Retraso</option><option value="DANO">Daño</option><option value="PERDIDA">Pérdida</option></select></label>
+            <label>Días de suspensión<input type="number" min="0" step="1" required value={sancion.diasSuspension} onChange={(e) => setSancion({ ...sancion, diasSuspension:Number(e.target.value) })} /></label>
+          </div>}
+          <label>Multa manual (S/)<input type="number" min="0" max="9999999999.99" step="0.01" disabled={!registrarSancion} value={sancion.multa}
+            onChange={(e) => setSancion({ ...sancion, multa:Number(e.target.value) })} /></label>
+          {registrarSancion && <label>Justificación de la sanción<textarea required maxLength={500} value={sancion.observaciones} onChange={(e) => setSancion({ ...sancion, observaciones:e.target.value })} /></label>}
+        </> : <p className="aviso">Puedes recibir el bien. Si hay retraso, daño o pérdida, quedará una incidencia para el administrador general con permiso de gestionar sanciones.</p>}
         {error && <div className="aviso error-aviso" role="alert">{error}</div>}
         <div className="acciones"><button className="boton primario" type="submit">{enviando ? 'Registrando…' : 'Confirmar recepción'}</button>
           <button className="boton secundario" type="button" onClick={cancelar}>Cancelar</button>

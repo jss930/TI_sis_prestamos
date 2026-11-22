@@ -29,13 +29,6 @@ public record PeriodoPrestamo(LocalDate inicio, LocalDate vencimiento) implement
         return new PeriodoPrestamo(inicio, inicio.plusDays(dias));
     }
 
-    public PeriodoPrestamo renovar(int dias) {
-        if (dias <= 0) {
-            throw new DomainException("PERIODO_INVALIDO", "La renovacion debe ser mayor a cero dias");
-        }
-        return new PeriodoPrestamo(inicio, vencimiento.plusDays(dias));
-    }
-
     public int diasTotales() {
         return (int) ChronoUnit.DAYS.between(inicio, vencimiento);
     }

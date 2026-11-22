@@ -47,7 +47,7 @@ pnpm dev
 ### Servicios
 
 ```bash
-docker compose up -d
+docker compose --profile local up -d
 ```
 
 | Recurso | URL |
@@ -94,7 +94,13 @@ docker compose up -d
 - reprogramación: pendiente y hasta 1 hora antes;
 - libros: campus o domicilio;
 - equipos: alumno solo campus; otros bienes: siempre solo campus;
-- renovación: no exceder el máximo total desde la entrega;
+- no ofrecer renovación; conservar únicamente datos históricos;
+- entregas y vencimientos: lunes a viernes sin feriados nacionales ni cierres;
+- sanciones: solo administrador general con GESTIONAR_SANCIONES;
+- multas y sanciones manuales; retraso superior a una hora solo sugiere días;
+- recoger tarde una reserva nunca genera sanción;
+- avisos persistentes y privados por destinatario;
+- Supabase por .env, sin fallback local ni demo por defecto;
 - historiales: titular ve el suyo; administrador consulta usuarios y ejemplares.
 - reportes: general solo administrador; préstamos paginados en SQL con indicadores del filtro completo;
 - impresión: solicitar todos los resultados filtrados, no imprimir únicamente la página visible;
@@ -117,7 +123,7 @@ frontend        presentación y cliente HTTP
 | `inventory` | Copias físicas |
 | `identity` | Cuentas, estados y permisos |
 | `reservations` | Horarios, aprobación y recogida |
-| `circulation` | Préstamos, renovaciones y devoluciones |
+| `circulation` | Préstamos, devoluciones e inspecciones |
 | `penalties` | Sanciones |
 
 ## 9. Persistencia
@@ -158,6 +164,7 @@ La referencia de aprendizaje es:
 - `docs/guia-del-sistema.md`;
 - `docs/arquitectura.md`;
 - `docs/solicitudes-prestamo.md`;
+- `docs/gestion-manual-y-avisos.md`;
 - `docs/base-de-datos.md`;
 - `docs/guia-sustentacion.md`.
 

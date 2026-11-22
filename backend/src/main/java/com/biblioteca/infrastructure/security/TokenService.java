@@ -12,8 +12,21 @@ import java.util.UUID;
 @Component
 public class TokenService {
 
-    private static final String SECRET = "biblioteca-unsa-token-secret-change-in-production";
+    private final String secret;
     private static final long EXPIRY_SECONDS = 8 * 60 * 60;
+
+    public TokenService(@org.springframework.beans.factory.annotation.Value("${BIBLIOTECA_TOKEN_SECRET:}") String configurado) {
+        if (configurado.isBlank()) {
+            byte[] aleatorio = new byte[32];
+            new java.security.SecureRandom().nextBytes(aleatorio);
+            secret = Base64.getEncoder().encodeToString(aleatorio);
+            org.slf4j.LoggerFactory.getLogger(TokenService.class).warn(
+                    "BIBLIOTECA_TOKEN_SECRET no configurado: las sesiones se invalidaran al reiniciar");
+        } else {
+            if (configurado.length() < 32) throw new IllegalArgumentException("BIBLIOTECA_TOKEN_SECRET requiere al menos 32 caracteres");
+            secret = configurado;
+        }
+    }
 
     public String generar(UUID usuarioId, String email) {
         String header = base64Url("{\"alg\":\"HS256\",\"typ\":\"JWT\"}");
@@ -43,7 +56,7 @@ public class TokenService {
     private String sign(String data) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             return base64Url(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) {
             throw new IllegalStateException("No se pudo firmar el token", ex);

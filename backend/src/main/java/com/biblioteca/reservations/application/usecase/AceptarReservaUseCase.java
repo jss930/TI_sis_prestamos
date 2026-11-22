@@ -31,6 +31,12 @@ public class AceptarReservaUseCase {
     private final Clock clock;
     private final DomainEventPublisher eventos;
     private final DisponibilidadProgramadaPort disponibilidad;
+    private com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    private com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros;
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurarRetiros(com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros) { this.retiros=retiros; }
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configurarCalendario(com.biblioteca.shared.application.port.CalendarioAtencionPort calendario) { this.calendario=calendario; }
     public AceptarReservaUseCase(UsuarioRepository usuarios, ReservaRepository reservas, EjemplarRepository ejemplares,
             PrestamoRepository prestamos, SancionRepository sanciones, PoliticaPrestamo politica,
             AccesoSolicitudes acceso, Clock clock, DomainEventPublisher eventos,
@@ -45,12 +51,15 @@ public class AceptarReservaUseCase {
         if (reserva.estado() != EstadoReserva.SOLICITADA) throw new BusinessRuleException("TRANSICION_INVALIDA", "Solo se aprueban solicitudes pendientes");
         var alumno = usuarios.buscarPorIdParaActualizar(reserva.prestatarioId()).orElseThrow(() -> new NotFoundException("Usuario", reserva.prestatarioId().value()));
         var item = acceso.item(reserva);
+        if (retiros != null && retiros.estaRetirado(item.id()))
+            throw new BusinessRuleException("ITEM_INACTIVO", "El titulo esta retirado del catalogo");
         var hoy = LocalDate.now(clock);
         long apartados = reservas.contarActivasPor(alumno.id()) - 1;
         PoliticaElegibilidadSolicitud.validar(acceso.usuario(command.operadorId()), alumno, item, reserva.lugarUso(),
                 sanciones.existeActivaPara(alumno.id(), hoy), prestamos.tieneVencido(alumno.id(), clock.instant()), prestamos.contarActivosPor(alumno.id())+apartados, politica);
         if (reserva.inicioReserva() == null || reserva.finReserva() == null)
             throw new BusinessRuleException("HORARIO_REQUERIDO", "La solicitud no tiene un horario valido");
+        if (calendario != null) calendario.validar(reserva.inicioReserva(), reserva.finReserva());
         com.biblioteca.circulation.domain.policy.PoliticaPlazoPrestamo.validar(
                 reserva.inicioReserva(), reserva.finReserva(), reserva.lugarUso(), alumno.perfil(), item.tipo(), politica);
         if (clock.instant().isAfter(reserva.inicioReserva()))

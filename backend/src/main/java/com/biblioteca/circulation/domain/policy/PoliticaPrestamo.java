@@ -16,5 +16,4 @@ public interface PoliticaPrestamo {
 
     int maxPrestamosSimultaneos(PerfilPrestatario perfil);
 
-    int maxRenovaciones(PerfilPrestatario perfil);
 }

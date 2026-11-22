@@ -14,10 +14,11 @@ interface Props {
   rolAcceso?: RolAcceso
   esPersonal?: boolean
   cuentaValidada?: boolean
+  avisosNoLeidos?: number
 }
 
 export default function BarraLateral({ pagina, cambiarPagina, cerrarSesion, sesion,
-  soloCatalogo = false, permisos = [], rolAcceso, cuentaValidada = true }: Props) {
+  soloCatalogo = false, permisos = [], rolAcceso, cuentaValidada = true, avisosNoLeidos = 0 }: Props) {
   const enAtencion = pagina === 'reservas' || pagina === 'prestamos'
   const [atencionAbierta, setAtencionAbierta] = useState(enAtencion)
   useEffect(() => { if (enAtencion) setAtencionAbierta(true) }, [enAtencion])
@@ -25,12 +26,13 @@ export default function BarraLateral({ pagina, cambiarPagina, cerrarSesion, sesi
   const textos: Partial<Record<Pagina, string>> = {
     resumen: 'Resumen', catalogo: 'Catálogo', reservas: 'Reservas', prestamos: 'Préstamos y devoluciones',
     personas: 'Personas', historial: 'Reportes', actividad: 'Mi actividad',
+    sanciones: 'Gestión de sanciones', avisos: 'Avisos', calendario: 'Calendario',
   }
   function opcion(id: Pagina) {
     return <button key={id} aria-label={textos[id]} title={textos[id]} type="button"
       aria-current={pagina === id ? 'page' : undefined} className={pagina === id ? 'activo' : ''}
       onClick={() => cambiarPagina(id)}>
-      <span><Icono nombre={id === 'actividad' ? 'mis-prestamos' : id} /></span>{textos[id]}
+      <span><Icono nombre={id === 'actividad' ? 'mis-prestamos' : id} /></span>{textos[id]}{id === 'avisos' && avisosNoLeidos > 0 && <b aria-label={`${avisosNoLeidos} no leídos`}>{avisosNoLeidos}</b>}
     </button>
   }
   return <aside className="barra-lateral">
@@ -45,7 +47,7 @@ export default function BarraLateral({ pagina, cambiarPagina, cerrarSesion, sesi
           {opciones.filter((id) => ['reservas', 'prestamos'].includes(id)).map(opcion)}
         </div>
       </div>}
-      {opciones.filter((id) => ['personas', 'historial', 'actividad'].includes(id)).map(opcion)}
+      {opciones.filter((id) => ['personas', 'sanciones', 'calendario', 'historial', 'actividad', 'avisos'].includes(id)).map(opcion)}
     </nav>
     {!soloCatalogo && <button className={`usuario-mini acceso-cuenta${pagina === 'mi-cuenta' ? ' cuenta-activa' : ''}`}
       type="button" aria-label="Mi cuenta" title="Ver mi cuenta" aria-current={pagina === 'mi-cuenta' ? 'page' : undefined}

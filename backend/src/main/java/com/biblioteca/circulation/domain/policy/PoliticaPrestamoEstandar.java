@@ -38,11 +38,4 @@ public final class PoliticaPrestamoEstandar implements PoliticaPrestamo {
         };
     }
 
-    @Override
-    public int maxRenovaciones(PerfilPrestatario perfil) {
-        return switch (perfil) {
-            case ALUMNO -> 1;
-            case DOCENTE, ADMINISTRATIVO -> 2;
-        };
-    }
 }

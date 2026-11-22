@@ -43,6 +43,12 @@ public class RegistrarPrestamoUseCase {
     private final Clock clock;
     private final DisponibilidadReservasPort disponibilidadReservas;
     private final ContarReservasActivasPort contarReservas;
+    private com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    private com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros;
+    @Autowired
+    public void configurarRetiros(com.biblioteca.catalog.application.port.RetiroCatalogoPort retiros) { this.retiros=retiros; }
+    @Autowired
+    public void configurarCalendario(com.biblioteca.shared.application.port.CalendarioAtencionPort calendario) { this.calendario=calendario; }
 
     @Autowired
     public RegistrarPrestamoUseCase(UsuarioRepository usuarios,
@@ -123,7 +129,7 @@ public class RegistrarPrestamoUseCase {
         CatalogoItem item = catalogo.buscarPorId(ejemplar.catalogoItemId())
                 .orElseThrow(() -> new NotFoundException(
                         "Item de catalogo", ejemplar.catalogoItemId().value()));
-        if (!item.activo()) {
+        if (!item.activo() || (reservasExcluidas == 0 && retiros != null && retiros.estaRetirado(item.id()))) {
             throw new BusinessRuleException("ITEM_INACTIVO", "El item esta fuera de circulacion");
         }
 
@@ -167,6 +173,18 @@ public class RegistrarPrestamoUseCase {
         Instant finPrevisto = command.fechaHoraVencimiento() == null
                 ? limitePolitica
                 : command.fechaHoraVencimiento();
+        if (calendario != null) {
+            // No permite registrar una entrega en un dia cerrado usando una fecha pasada.
+            calendario.validar(ahora, ahora);
+            // El vencimiento sugerido se adelanta, nunca supera el maximo original.
+            if (command.fechaHoraVencimiento() == null) {
+                while (!calendario.esHabil(finPrevisto.atZone(PoliticaPlazoPrestamo.ZONA).toLocalDate())) {
+                    finPrevisto = finPrevisto.atZone(PoliticaPlazoPrestamo.ZONA).toLocalDate().minusDays(1)
+                            .atTime(20,0).atZone(PoliticaPlazoPrestamo.ZONA).toInstant();
+                }
+            }
+            calendario.validar(entrega, finPrevisto);
+        }
         if (!finPrevisto.isAfter(entrega)) {
             throw new BusinessRuleException("VENCIMIENTO_INVALIDO",
                     "La devolución prevista debe ser posterior a la entrega");

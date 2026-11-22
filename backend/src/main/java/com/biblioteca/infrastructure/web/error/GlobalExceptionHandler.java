@@ -30,7 +30,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail reglaDeNegocio(BusinessRuleException ex) {
-        return problema(HttpStatus.CONFLICT, "Regla de negocio", ex);
+        return problema("ACCESO_DENEGADO".equals(ex.codigo()) ? HttpStatus.FORBIDDEN : HttpStatus.CONFLICT,
+                "Regla de negocio", ex);
     }
 
     @ExceptionHandler(DomainException.class)
@@ -78,6 +79,11 @@ public class GlobalExceptionHandler {
                 codigo ? "Ese codigo institucional ya esta registrado" : "La operacion entra en conflicto con los datos actuales. Revisa los datos e intenta nuevamente");
         problema.setProperty("codigo", codigo ? "CODIGO_INSTITUCIONAL_DUPLICADO" : "CONFLICTO_DATOS");
         return problema;
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ProblemDetail rutaInexistente(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Ruta no disponible");
     }
 
     @ExceptionHandler(Exception.class)

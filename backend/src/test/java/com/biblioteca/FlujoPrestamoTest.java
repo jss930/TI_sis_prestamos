@@ -17,7 +17,6 @@ import com.biblioteca.infrastructure.persistence.inmemory.InMemorySancionReposit
 import com.biblioteca.infrastructure.persistence.inmemory.InMemoryUsuarioRepository;
 import com.biblioteca.inventory.domain.model.Ejemplar;
 import com.biblioteca.inventory.domain.model.EstadoFisico;
-import com.biblioteca.penalties.application.listener.PrestamoDevueltoConRetrasoListener;
 import com.biblioteca.penalties.domain.event.SancionRegistradaEvent;
 import com.biblioteca.penalties.domain.policy.PoliticaSancionEstandar;
 import com.biblioteca.shared.application.port.DomainEventPublisher;
@@ -36,12 +35,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Flujo completo sin Spring: prestamo -> devolucion tardia -> evento ->
- * sancion automatica -> bloqueo del siguiente prestamo.
+ * decision manual -> bloqueo del siguiente prestamo.
  */
 class FlujoPrestamoTest {
 
     @Test
-    void unPrestamoDevueltoTardeGeneraSancionYBloqueaElSiguiente() {
+    void unaDevolucionTardiaSoloBloqueaTrasRegistrarLaSancionManual() {
         var usuarios = new InMemoryUsuarioRepository();
         var catalogo = new InMemoryCatalogoItemRepository();
         var ejemplares = new InMemoryEjemplarRepository();
@@ -49,16 +48,7 @@ class FlujoPrestamoTest {
         var sanciones = new InMemorySancionRepository();
         List<DomainEvent> eventos = new ArrayList<>();
 
-        AtomicReference<PrestamoDevueltoConRetrasoListener> listenerRef = new AtomicReference<>();
-        DomainEventPublisher publisher = evento -> {
-            eventos.add(evento);
-            if (evento instanceof PrestamoDevueltoConRetrasoEvent retraso) {
-                listenerRef.get().alDevolverConRetraso(retraso);
-            }
-        };
-        var listener = new PrestamoDevueltoConRetrasoListener(
-                sanciones, new PoliticaSancionEstandar(), publisher);
-        listenerRef.set(listener);
+        DomainEventPublisher publisher = eventos::add;
 
         var politica = new PoliticaPrestamoEstandar();
         LocalDate inicio = LocalDate.of(2026, 10, 1);
@@ -101,12 +91,16 @@ class FlujoPrestamoTest {
         assertThat(ejemplares.buscarPorId(copia1.id()).orElseThrow().estadoFisico())
                 .isEqualTo(EstadoFisico.DISPONIBLE);
 
-        assertThat(sanciones.listarPorUsuario(alumno.id())).hasSize(1);
+        assertThat(sanciones.listarPorUsuario(alumno.id())).isEmpty();
+        sanciones.guardar(com.biblioteca.penalties.domain.model.Sancion.manual(
+                com.biblioteca.penalties.domain.vo.SancionId.nuevo(), alumno.id(), prestamo.id(),
+                com.biblioteca.penalties.domain.model.MotivoSancion.RETRASO, 7,
+                com.biblioteca.penalties.domain.vo.MontoMulta.cero(), devolucion, "Decision manual justificada"));
         var sancion = sanciones.listarPorUsuario(alumno.id()).getFirst();
         assertThat(sancion.diasSuspension()).isEqualTo(7);
         assertThat(sancion.multa().monto()).isEqualByComparingTo("0.00");
         assertThat(sancion.estaVigente(devolucion)).isTrue();
-        assertThat(eventos.stream().anyMatch(SancionRegistradaEvent.class::isInstance)).isTrue();
+        assertThat(eventos.stream().anyMatch(SancionRegistradaEvent.class::isInstance)).isFalse();
 
         assertThatThrownBy(() -> registrarDespues.ejecutar(new RegistrarPrestamoCommand(
                 bibliotecario.id(), alumno.id(), copia2.id(), LugarUso.EN_CAMPUS)))

@@ -85,11 +85,14 @@ La base comprueba que el fin de una reserva sea posterior al inicio. El dominio 
 
 ## 5. Migraciones Flyway
 
-Flyway aplica los archivos `V1` a `V16` en orden y registra cada versión en `flyway_schema_history`.
+Flyway aplica los archivos `V1` a `V18` en orden y registra cada versión en `flyway_schema_history`.
 
 `V16` agrega el control transaccional `cargas_demo` para la colección ampliada
 opcional y un índice por fecha de entrega/id para los reportes paginados.
-La carga solo se invoca en el perfil `demo`; no reemplaza registros existentes.
+La carga ampliada ya no se invoca al arrancar; se conserva como utilidad de pruebas.
+`V17` agrega pagos de multas, historial de cambios, avisos, incidencias y cierres.
+`V18` retira el catálogo indicado sin eliminar sus operaciones históricas.
+Ver [reglas vigentes](gestion-manual-y-avisos.md) antes de migrar Supabase.
 
 Regla práctica:
 
@@ -119,4 +122,3 @@ Propiedades ACID:
 - **Consistencia:** las reglas y restricciones se mantienen.
 - **Aislamiento:** operaciones simultáneas no se mezclan incorrectamente.
 - **Durabilidad:** después del commit, PostgreSQL conserva los datos.
-

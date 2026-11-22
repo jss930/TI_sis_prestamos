@@ -53,6 +53,9 @@ public class SancionJpaEntity {
     @Column(length = 500)
     public String observaciones;
 
+    @Column(name = "multa_pagada", nullable = false)
+    public boolean multaPagada;
+
     public SancionJpaEntity() {
     }
 }

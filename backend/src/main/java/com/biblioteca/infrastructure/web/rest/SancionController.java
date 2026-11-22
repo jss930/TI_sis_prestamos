@@ -2,11 +2,8 @@ package com.biblioteca.infrastructure.web.rest;
 
 import com.biblioteca.circulation.domain.vo.PrestamoId;
 import com.biblioteca.identity.domain.vo.UsuarioId;
-import com.biblioteca.penalties.application.command.CumplirSancionCommand;
 import com.biblioteca.penalties.application.command.RegistrarSancionManualCommand;
-import com.biblioteca.penalties.application.usecase.CumplirSancionUseCase;
 import com.biblioteca.penalties.application.usecase.ListarSancionesUseCase;
-import com.biblioteca.penalties.application.usecase.RegistrarSancionManualUseCase;
 import com.biblioteca.penalties.domain.model.EstadoSancion;
 import com.biblioteca.penalties.domain.model.MotivoSancion;
 import com.biblioteca.penalties.domain.model.Sancion;
@@ -36,18 +33,15 @@ import java.util.UUID;
 public class SancionController {
 
     private final ListarSancionesUseCase listar;
-    private final CumplirSancionUseCase cumplir;
-    private final RegistrarSancionManualUseCase registrarManual;
     private final com.biblioteca.infrastructure.security.AccesoHistorial acceso;
+    private final com.biblioteca.penalties.application.usecase.GestionarSancionUseCase gestion;
 
     public SancionController(ListarSancionesUseCase listar,
-                             CumplirSancionUseCase cumplir,
-                              RegistrarSancionManualUseCase registrarManual,
-                              com.biblioteca.infrastructure.security.AccesoHistorial acceso) {
+                                com.biblioteca.infrastructure.security.AccesoHistorial acceso,
+                               com.biblioteca.penalties.application.usecase.GestionarSancionUseCase gestion) {
         this.listar = listar;
-        this.cumplir = cumplir;
-        this.registrarManual = registrarManual;
         this.acceso = acceso;
+        this.gestion = gestion;
     }
 
     @GetMapping
@@ -57,7 +51,7 @@ public class SancionController {
                                         @RequestParam(required = false) EstadoSancion estado) {
         var actor = acceso.actor(token);
         UsuarioId id = usuarioId == null ? null : new UsuarioId(usuarioId);
-        if (!actor.puedeAdministrarSistema() && !actor.puedeGestionarSanciones()) {
+        if (!actor.puedeGestionarSanciones()) {
             if (id != null && !id.equals(actor.id())) acceso.prohibido();
             id = actor.id();
         }
@@ -68,11 +62,10 @@ public class SancionController {
     @PostMapping("/{id}/cumplir")
     public SancionResponse cumplir(@PathVariable UUID id,
             @org.springframework.web.bind.annotation.RequestHeader(value = "Authorization", required = false) String token,
-            @RequestBody(required = false) OperadorRequest request) {
+            @Valid @RequestBody AccionRequest request) {
         var actor = acceso.actor(token);
         if (!actor.puedeGestionarSanciones()) acceso.prohibido();
-        return aResponse(cumplir.ejecutar(new CumplirSancionCommand(
-                actor.id(), new SancionId(id))));
+        return aResponse(gestion.accion(actor.id(), new SancionId(id), "CUMPLIR", request.motivo()));
     }
 
     @PostMapping
@@ -82,7 +75,7 @@ public class SancionController {
             @Valid @RequestBody SancionManualRequest request) {
         var actor = acceso.actor(token);
         if (!actor.puedeGestionarSanciones()) acceso.prohibido();
-        Sancion sancion = registrarManual.ejecutar(new RegistrarSancionManualCommand(
+        Sancion sancion = gestion.crear(new RegistrarSancionManualCommand(
                 actor.id(),
                 new UsuarioId(request.usuarioId()),
                 request.prestamoId() == null ? null : new PrestamoId(request.prestamoId()),
@@ -93,25 +86,52 @@ public class SancionController {
         return aResponse(sancion);
     }
 
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}")
+    public SancionResponse modificar(@PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestHeader(value="Authorization", required=false) String token,
+            @Valid @RequestBody ModificarRequest request) {
+        return aResponse(gestion.modificar(acceso.actor(token).id(), new SancionId(id), request.motivo(),
+                request.diasSuspension(), MontoMulta.deSoles(request.multa()), request.observaciones(), request.justificacion()));
+    }
+    @PostMapping("/{id}/revocar")
+    public SancionResponse revocar(@PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestHeader(value="Authorization", required=false) String token,
+            @Valid @RequestBody AccionRequest request) {
+        return aResponse(gestion.accion(acceso.actor(token).id(), new SancionId(id), "REVOCAR", request.motivo()));
+    }
+    @PostMapping("/{id}/pago")
+    public SancionResponse pagar(@PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestHeader(value="Authorization", required=false) String token,
+            @Valid @RequestBody AccionRequest request) {
+        return aResponse(gestion.accion(acceso.actor(token).id(), new SancionId(id), "PAGO", request.motivo()));
+    }
+    @GetMapping("/{id}/historial")
+    public java.util.List<com.biblioteca.penalties.application.port.RegistroSancionesPort.Cambio> historial(
+            @PathVariable UUID id,
+            @org.springframework.web.bind.annotation.RequestHeader(value="Authorization", required=false) String token) {
+        return gestion.historial(acceso.actor(token).id(), new SancionId(id));
+    }
+    public record AccionRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=1000) String motivo) { }
+    public record ModificarRequest(@NotNull MotivoSancion motivo, @Min(0) int diasSuspension,
+            @NotNull @DecimalMin("0.00") @jakarta.validation.constraints.Digits(integer=10, fraction=2) BigDecimal multa,
+            @jakarta.validation.constraints.Size(max=500) String observaciones,
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=1000) String justificacion) { }
+
     private static SancionResponse aResponse(Sancion sancion) {
         return new SancionResponse(sancion.id().value(), sancion.usuarioId().value(),
                 sancion.prestamoId() == null ? null : sancion.prestamoId().value(),
                 sancion.motivo(), sancion.diasSuspension(), sancion.multa().monto(),
                 sancion.multa().moneda(), sancion.fechaInicio(), sancion.fechaFin(),
-                sancion.estado(), sancion.observaciones());
-    }
-
-    public record OperadorRequest(@NotNull UUID operadorId) {
+                sancion.estado(), sancion.observaciones(), sancion.multaPagada());
     }
 
     public record SancionManualRequest(
-            UUID operadorId,
             @NotNull UUID usuarioId,
             UUID prestamoId,
             @NotNull MotivoSancion motivo,
             @Min(0) int diasSuspension,
-            @NotNull @DecimalMin("0.00") BigDecimal multa,
-            String observaciones) {
+            @NotNull @DecimalMin("0.00") @jakarta.validation.constraints.Digits(integer=10, fraction=2) BigDecimal multa,
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=500) String observaciones) {
     }
 
     public record SancionResponse(
@@ -125,6 +145,6 @@ public class SancionController {
             LocalDate fechaInicio,
             LocalDate fechaFin,
             EstadoSancion estado,
-            String observaciones) {
+            String observaciones, boolean multaPagada) {
     }
 }

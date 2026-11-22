@@ -11,7 +11,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Objects;
 
-/** Plazos compartidos por reservas, entregas y renovaciones. Un dia equivale a 24 horas. */
+/** Plazos compartidos por reservas y entregas. Un dia equivale a 24 horas. */
 public final class PoliticaPlazoPrestamo {
     public static final ZoneId ZONA = ZoneId.of("America/Lima");
     public static final LocalTime APERTURA = LocalTime.of(7, 0);

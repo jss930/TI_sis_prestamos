@@ -1,5 +1,8 @@
 # Arquitectura del Sistema de Préstamos Universitario
 
+> Cambios vigentes: [gestión manual, avisos y calendario](gestion-manual-y-avisos.md).
+> Las renovaciones fueron retiradas; los eventos de devolución no crean sanciones automáticamente.
+
 **Universidad Nacional de San Agustín de Arequipa**<br>
 **Escuela Profesional de Ciencia de la Computación**<br>
 **Curso: Trabajo Interdisciplinario II**
@@ -165,13 +168,13 @@ Administra solicitudes futuras por título:
 Administra la salida física de una copia:
 
 - préstamo directo o proveniente de una reserva;
-- renovación;
+- inspección y evaluación manual de incidencias;
 - devolución;
 - inspección física.
 
 ### `penalties`
 
-Administra sanciones y reacciona a devoluciones tardías mediante eventos de dominio.
+Administra sanciones decididas manualmente, multas, pagos, cambios y revocaciones.
 
 ### Relación entre contextos
 
@@ -306,7 +309,8 @@ Flyway crea y actualiza el esquema. Hibernate usa `ddl-auto=validate`, por lo qu
 ### Implementación actual
 
 - Las contraseñas se guardan con PBKDF2, sal aleatoria y comparación constante.
-- El login genera un token HMAC-SHA256 con duración de ocho horas.
+- El login genera un token HMAC-SHA256 con duración de ocho horas; secreto externo
+  o aleatorio por arranque, nunca una clave fija del repositorio.
 - El frontend envía `Authorization: Bearer <token>`.
 - Los flujos protegidos obtienen el actor desde el token.
 - El dominio comprueba estado y permisos del usuario.
@@ -336,13 +340,9 @@ Esta limitación no afecta las reglas de reservas, préstamos o base de datos, p
 Un evento expresa algo que ya ocurrió:
 
 ```text
-PrestamoDevueltoConRetrasoEvent
-                 │
-                 ▼
-PrestamoDevueltoConRetrasoListener
-                 │
-                 ▼
-crear Sancion
+PrestamoDevueltoEvent → aviso personal
+Inspección con incidencia → pendiente de evaluación
+Administrador general + GESTIONAR_SANCIONES → sanción manual + historial + aviso
 ```
 
 El agregado no conoce al listener. Solo registra el evento. La infraestructura lo publica dentro de la transacción.
@@ -378,7 +378,7 @@ El campo `codigo` es estable. El frontend lo transforma en un mensaje comprensib
 
 `ArquitecturaTest` impide que el dominio dependa de infraestructura. `ConcurrenciaSolicitudesTest` demuestra la carrera por la última copia. `DisponibilidadProgramadaAdapterTest` demuestra el cálculo por intervalo.
 
-La suite actual contiene 103 pruebas backend y se ejecuta con `mvn test`.
+La suite backend se ejecuta con `mvn test`; su resultado informa la cantidad vigente.
 
 ---
 
@@ -403,4 +403,3 @@ backend/src/main/java/com/biblioteca/
     ├── security/
     └── web/
 ```
-

@@ -2,12 +2,10 @@ package com.biblioteca.infrastructure.web.rest;
 
 import com.biblioteca.circulation.application.command.RegistrarDevolucionCommand;
 import com.biblioteca.circulation.application.command.RegistrarPrestamoCommand;
-import com.biblioteca.circulation.application.command.RenovarPrestamoCommand;
 import com.biblioteca.circulation.application.usecase.ListarPrestamosUseCase;
 import com.biblioteca.circulation.application.usecase.ObtenerPrestamoUseCase;
 import com.biblioteca.circulation.application.usecase.RegistrarDevolucionUseCase;
 import com.biblioteca.circulation.application.usecase.RegistrarPrestamoUseCase;
-import com.biblioteca.circulation.application.usecase.RenovarPrestamoUseCase;
 import com.biblioteca.circulation.domain.model.EstadoPrestamo;
 import com.biblioteca.circulation.domain.model.LugarUso;
 import com.biblioteca.circulation.domain.model.Prestamo;
@@ -40,31 +38,31 @@ public class PrestamoController {
 
     private final RegistrarPrestamoUseCase registrar;
     private final RegistrarDevolucionUseCase devolver;
-    private final RenovarPrestamoUseCase renovar;
     private final ListarPrestamosUseCase listar;
     private final ObtenerPrestamoUseCase obtener;
     private final UsuarioAutenticado autenticado;
     private final com.biblioteca.identity.domain.repository.UsuarioRepository usuarios;
     private final com.biblioteca.infrastructure.security.AccesoHistorial acceso;
     private final java.time.Clock clock;
+    private final com.biblioteca.circulation.application.usecase.InspeccionarDevolucionUseCase inspeccionar;
 
     public PrestamoController(RegistrarPrestamoUseCase registrar,
                               RegistrarDevolucionUseCase devolver,
-                              RenovarPrestamoUseCase renovar,
                               ListarPrestamosUseCase listar,
                               ObtenerPrestamoUseCase obtener, UsuarioAutenticado autenticado,
                               com.biblioteca.identity.domain.repository.UsuarioRepository usuarios,
                               com.biblioteca.infrastructure.security.AccesoHistorial acceso,
-                              java.time.Clock clock) {
+                              java.time.Clock clock,
+                              com.biblioteca.circulation.application.usecase.InspeccionarDevolucionUseCase inspeccionar) {
         this.registrar = registrar;
         this.devolver = devolver;
-        this.renovar = renovar;
         this.listar = listar;
         this.obtener = obtener;
         this.autenticado = autenticado;
         this.usuarios = usuarios;
         this.acceso = acceso;
         this.clock = clock;
+        this.inspeccionar = inspeccionar;
     }
 
     @GetMapping
@@ -106,21 +104,11 @@ public class PrestamoController {
                                      @Valid @RequestBody DevolucionRequest request) {
         var actor = usuarios.buscarPorId(autenticado.exigir(token)).orElseThrow();
         if (!actor.puedeRegistrarDevolucion()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "No tienes permiso para registrar devoluciones");
-        return aResponse(devolver.ejecutar(new RegistrarDevolucionCommand(
-                new PrestamoId(id), request.estadoFisico())));
+        inspeccionar.registrar(actor.id(), new PrestamoId(id), request.estadoFisico(), false,
+                "Devolucion registrada por la ruta compatible; sin observaciones adicionales");
+        return aResponse(obtener.ejecutar(new PrestamoId(id)));
     }
 
-    @PostMapping("/{id}/renovacion")
-    public PrestamoResponse renovar(@PathVariable UUID id,
-            @RequestHeader(value = "Authorization", required = false) String token,
-            @RequestBody(required = false) RenovacionRequest request) {
-        var actor = acceso.actor(token);
-        var prestamo = obtener.ejecutar(new PrestamoId(id));
-        if (!actor.puedeSolicitarPrestamo()
-                || (!actor.id().equals(prestamo.prestatarioId()) && !actor.puedeOperarVentanilla())) acceso.prohibido();
-        return aResponse(renovar.ejecutar(new RenovarPrestamoCommand(new PrestamoId(id),
-                request == null ? null : request.nuevoVencimiento())));
-    }
 
     private PrestamoResponse aResponse(Prestamo prestamo) {
         Instant ahora = clock.instant();
@@ -144,7 +132,6 @@ public class PrestamoController {
     public record DevolucionRequest(@NotNull EstadoFisico estadoFisico) {
     }
 
-    public record RenovacionRequest(@NotNull Instant nuevoVencimiento) { }
 
     public record PrestamoResponse(
             UUID id,

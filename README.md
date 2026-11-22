@@ -21,6 +21,10 @@
 
 ## 1. ¿Qué es este proyecto?
 
+> Reglas vigentes: [sanciones manuales, calendario hábil, avisos y Supabase](docs/gestion-manual-y-avisos.md).
+> No hay renovaciones. Solo el administrador general con `GESTIONAR_SANCIONES`
+> decide sanciones y multas; el sistema únicamente sugiere días por retraso.
+
 Es una aplicación web para administrar préstamos de libros, equipos y otros bienes de una universidad.
 
 El sistema permite:
@@ -136,7 +140,8 @@ La administración concede o revoca permisos directamente a cada usuario.
 A domicilio, los libros tienen un máximo de **3 días para alumnos y
 administrativos**, y **5 días para docentes**. Cada día equivale a 24 horas
 exactas desde la entrega. En campus siempre se devuelve el mismo día, dentro
-de 07:00–20:00, y una renovación nunca supera el máximo total original.
+de 07:00–20:00, de lunes a viernes sin feriados. No se admiten renovaciones.
+Si el máximo a domicilio cae en un cierre, se propone el último día hábil anterior.
 
 Reglas e historiales: [`docs/plazos-e-historiales.md`](docs/plazos-e-historiales.md).
 
@@ -270,7 +275,7 @@ Explicación completa: [`docs/herramientas.md`](docs/herramientas.md).
 
 - JDK 21.
 - Maven 3.9 o Maven Wrapper incluido.
-- Docker con Docker Compose.
+- Una base PostgreSQL en Supabase (Docker es una alternativa local opcional).
 - Node.js 20 recomendado.
 - pnpm 9 recomendado; también funciona npm.
 
@@ -294,7 +299,7 @@ Desde la raíz del repositorio:
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Usa PostgreSQL instalado localmente o un proveedor remoto; Docker no es necesario.
+Usa Supabase mediante Session pooler; Docker no es necesario.
 Configura `DB_URL`, `DB_USER` y `DB_PASSWORD` en `.env` con los datos de esa base.
 Para una conexión remota, usa TLS si el proveedor lo requiere (por ejemplo,
 `?sslmode=require`). Spring Boot lee ese archivo al iniciar Maven desde `backend/`.
@@ -327,13 +332,13 @@ npm run dev
 ### Linux, WSL o macOS
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 
 cd backend
 ./mvnw spring-boot:run
 ```
 
-Usa PostgreSQL instalado localmente o un proveedor remoto; Docker no es necesario.
+Usa Supabase mediante Session pooler; Docker no es necesario.
 Configura `DB_URL`, `DB_USER` y `DB_PASSWORD` en `.env` y asegúrate de que la base
 esté disponible antes de iniciar el backend.
 
@@ -365,11 +370,10 @@ Todas usan la contraseña `password`.
 | `luis@universidad.edu.pe` | Alumno validado |
 | `docente@universidad.edu.pe` | Docente validada |
 
-La carga ampliada agrega ocho cuentas ficticias, hasta nueve títulos,
-dieciocho ejemplares y cuarenta préstamos de ejemplo sin borrar lo existente.
-Reinicia el backend con el perfil `demo` para cargarla una sola vez.
-Incluye `operador.demo@universidad.edu.pe`, que puede atender a Elena;
-también usa `password`. Detalle: [`docs/datos-demo-ampliados.md`](docs/datos-demo-ampliados.md).
+El perfil habitual es `supabase`, sin carga demo automática. Las cuentas anteriores
+solo existen si ya se cargaron o se activa explícitamente `demo`.
+La carga ampliada se retiró del arranque y sus nueve recursos se archivan
+sin borrar historiales. Detalle: [`docs/gestion-manual-y-avisos.md`](docs/gestion-manual-y-avisos.md).
 
 ---
 
@@ -391,7 +395,7 @@ usuarios ── credenciales
 
 - Las claves principales son UUID.
 - Las claves foráneas conservan la integridad entre tablas.
-- Flyway aplica 16 migraciones.
+- Flyway aplica 18 migraciones.
 - JPA usa `ddl-auto=validate`: valida el esquema, no lo inventa.
 - Las fechas horarias usan `TIMESTAMP WITH TIME ZONE`.
 - El servidor trabaja con la zona `America/Lima` y persiste instantes en UTC.
@@ -411,8 +415,10 @@ Todas las rutas comienzan con `/api/v1`.
 | Inventario | `GET/POST /inventario/ejemplares` |
 | Usuarios | `GET/POST /usuarios`, acciones de validación y permisos |
 | Reservas | `GET/POST /reservas`, aprobar, denegar, cancelar, reprogramar, entregar |
-| Préstamos | `GET/POST /prestamos`, devolución y renovación |
-| Sanciones | `GET/POST /sanciones` |
+| Préstamos | `GET/POST /prestamos`, devolución; sin renovación |
+| Sanciones | `GET/POST /sanciones`, modificación, revocación, pago e historial |
+| Avisos | `GET /avisos`, marcado individual o total |
+| Calendario | `GET /calendario`, gestión de cierres institucionales |
 | Historiales | `GET /reportes/usuarios/{id}`, `GET /reportes/ejemplares/{id}` |
 | Reporte general | `GET /reportes/general` (administrador) |
 

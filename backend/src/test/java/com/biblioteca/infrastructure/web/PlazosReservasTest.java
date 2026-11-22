@@ -34,7 +34,6 @@ class PlazosReservasTest {
     @Autowired SolicitarReservaUseCase solicitar;
     @Autowired ReprogramarReservaUseCase reprogramar;
     @Autowired RegistrarPrestamoUseCase prestar;
-    @Autowired RenovarPrestamoUseCase renovar;
     @MockBean Clock clock;
     Usuario alumno;
     Instant ahora = Instant.parse("2026-11-17T12:00:00Z");
@@ -55,7 +54,7 @@ class PlazosReservasTest {
                 alumno.id(), libro.id(), LugarUso.DOMICILIO, inicio, inicio.plus(Duration.ofDays(4)))))
                 .isInstanceOf(BusinessRuleException.class);
         var reserva = solicitar.ejecutar(new SolicitarReservaCommand(
-                alumno.id(), libro.id(), LugarUso.DOMICILIO, inicio, inicio.plus(Duration.ofDays(3))));
+                alumno.id(), libro.id(), LugarUso.DOMICILIO, inicio, inicio.plus(Duration.ofDays(2))));
         assertThatThrownBy(() -> reprogramar.ejecutar(alumno.id(), reserva.id(),
                 inicio, inicio.plus(Duration.ofDays(4)))).isInstanceOf(BusinessRuleException.class);
         assertThat(reprogramar.ejecutar(alumno.id(), reserva.id(), inicio,
@@ -74,16 +73,18 @@ class PlazosReservasTest {
     }
 
     @Test
-    void renovacionNoPuedeEvitarElMaximoTotal() {
+    void prestamosNoSeEntreganEnFinDeSemana() {
         var operador = usuarios.guardar(Fixtures.bibliotecario());
         var libro = catalogo.guardar(Fixtures.libro());
         var copia = ejemplares.guardar(Fixtures.ejemplarDisponible(libro.id()));
-        var prestamo = prestar.ejecutar(new RegistrarPrestamoCommand(operador.id(), alumno.id(),
-                copia.id(), LugarUso.EN_CAMPUS, ahora, ahora.plus(Duration.ofHours(1))));
-        assertThatThrownBy(() -> renovar.ejecutar(new RenovarPrestamoCommand(prestamo.id(),
-                ahora.plus(Duration.ofDays(1))))).isInstanceOf(BusinessRuleException.class);
-        assertThat(renovar.ejecutar(new RenovarPrestamoCommand(prestamo.id(),
-                ahora.plus(Duration.ofHours(2)))).fechaHoraVencimiento())
-                .isEqualTo(ahora.plus(Duration.ofHours(2)));
+        var sabado=Instant.parse("2026-11-21T15:00:00Z");
+        when(clock.instant()).thenReturn(sabado);
+        assertThatThrownBy(() -> prestar.ejecutar(new RegistrarPrestamoCommand(operador.id(), alumno.id(),
+                copia.id(), LugarUso.EN_CAMPUS, sabado, sabado.plus(Duration.ofHours(1)))))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.codigo()).isEqualTo("DIA_NO_HABIL"));
+        var viernes=sabado.minus(Duration.ofDays(1));
+        assertThatThrownBy(() -> prestar.ejecutar(new RegistrarPrestamoCommand(operador.id(), alumno.id(),
+                copia.id(), LugarUso.EN_CAMPUS, viernes, viernes.plus(Duration.ofHours(1)))))
+                .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.codigo()).isEqualTo("DIA_NO_HABIL"));
     }
 }

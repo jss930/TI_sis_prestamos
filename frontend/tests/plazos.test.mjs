@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 const source = await readFile(new URL('../src/utils/plazos.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
-const { validarPlazo, valorLima, instanteLima, finMaximo, permiteDomicilio, siguienteInicioReserva } =
+const { validarPlazo, valorLima, instanteLima, finMaximo, permiteDomicilio, siguienteInicioReserva, diasSugeridosRetraso, esDiaHabil, configurarCierres } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 
 test('matriz de domicilio para los nueve pares de perfil y bien', () => {
@@ -17,10 +17,12 @@ test('matriz de domicilio para los nueve pares de perfil y bien', () => {
         assert.throws(() => validarPlazo('2026-11-17T07:00', '2026-11-17T08:00', 'DOMICILIO', perfil, tipo))
         continue
       }
-      const dia = perfil === 'DOCENTE' && tipo === 'LIBRO' ? '22' : '20'
-      validarPlazo('2026-11-17T07:00', `2026-11-${dia}T07:00`, 'DOMICILIO', perfil, tipo)
-      assert.throws(() => validarPlazo('2026-11-17T07:00', `2026-11-${dia}T07:01`, 'DOMICILIO', perfil, tipo))
-      assert.equal(finMaximo('2026-11-17T07:00', 'DOMICILIO', perfil, tipo), `2026-11-${dia}T07:00`)
+      const docenteLibro = perfil === 'DOCENTE' && tipo === 'LIBRO'
+      const inicio = docenteLibro ? '2026-11-18T07:00' : '2026-11-17T07:00'
+      const fin = docenteLibro ? '2026-11-23T07:00' : '2026-11-20T07:00'
+      validarPlazo(inicio, fin, 'DOMICILIO', perfil, tipo)
+      assert.throws(() => validarPlazo(inicio, fin.slice(0,-2)+'01', 'DOMICILIO', perfil, tipo))
+      assert.equal(finMaximo(inicio, 'DOMICILIO', perfil, tipo), fin)
     }
   }
 })
@@ -64,15 +66,39 @@ test('menú sintetizado conserva permisos y separa la actividad personal', async
   const source = await readFile(new URL('../src/utils/navegacion.ts', import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
   const { opcionesNavegacion, puedeVerPersonas } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
-  assert.deepEqual(opcionesNavegacion([], true, false), ['catalogo', 'actividad'])
-  assert.deepEqual(opcionesNavegacion(['ADMINISTRAR_SISTEMA'], false, false), ['catalogo'])
+  assert.deepEqual(opcionesNavegacion([], true, false), ['catalogo', 'avisos', 'actividad'])
+  assert.deepEqual(opcionesNavegacion(['ADMINISTRAR_SISTEMA'], false, false), ['catalogo', 'avisos'])
   assert.deepEqual(opcionesNavegacion(['ADMINISTRAR_SISTEMA'], true, true), ['catalogo'])
   const admin = opcionesNavegacion(['ADMINISTRAR_SISTEMA'], true, false)
   assert.ok(admin.includes('historial') && admin.includes('reservas') && admin.includes('actividad'))
   assert.ok(!admin.includes('prestamos')) // El permiso administrativo no concede ventanilla.
-  assert.ok(puedeVerPersonas(['GESTIONAR_SANCIONES']))
+  assert.ok(!puedeVerPersonas(['GESTIONAR_SANCIONES']))
+  assert.ok(!opcionesNavegacion(['GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
+  assert.ok(!admin.includes('sanciones'))
+  assert.ok(opcionesNavegacion(['ADMINISTRAR_SISTEMA','GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
   assert.ok(opcionesNavegacion(['REGISTRAR_DEVOLUCION'], true, false).includes('prestamos'))
   assert.ok(!admin.includes('administracion') && !admin.includes('mis-prestamos'))
+})
+
+test('dias habiles, feriados peruanos, cierres y vencimiento anterior al cierre', () => {
+  for (const f of ['2026-11-21','2026-11-22','2026-07-28','2026-04-02','2026-04-03'])
+    assert.equal(esDiaHabil(f),false,f)
+  assert.equal(esDiaHabil('2026-11-20'),true)
+  assert.equal(finMaximo('2026-11-17T07:00','DOMICILIO','DOCENTE','LIBRO'),'2026-11-20T20:00')
+  configurarCierres(2026,['2026-11-20'])
+  assert.equal(esDiaHabil('2026-11-20'),false)
+  configurarCierres(2026,[])
+  assert.throws(() => validarPlazo('2026-11-21T10:00','2026-11-21T12:00','EN_CAMPUS','ALUMNO','LIBRO'))
+})
+
+test('sugerencia de sancion tolera una hora y redondea el exceso a dias', () => {
+  const fin='2026-11-17T15:00:00Z'
+  const d=(horas) => new Date(Date.parse(fin)+horas*3600000)
+  assert.equal(diasSugeridosRetraso(fin,d(1)),0)
+  assert.equal(diasSugeridosRetraso(fin,d(1+1/60)),1)
+  assert.equal(diasSugeridosRetraso(fin,d(25)),1)
+  assert.equal(diasSugeridosRetraso(fin,d(25+1/60)),2)
+  assert.equal(diasSugeridosRetraso(fin,d(240)),7)
 })
 
 test('períodos comprensibles y acumulación de páginas sin duplicados', async () => {

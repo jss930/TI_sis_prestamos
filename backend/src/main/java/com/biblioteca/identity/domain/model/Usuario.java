@@ -211,7 +211,7 @@ public final class Usuario extends AggregateRoot<UsuarioId> {
     }
 
     public boolean puedeGestionarSanciones() {
-        return estado == EstadoCuentaUsuario.VALIDADO
+        return puedeAdministrarSistema()
                 && permisos.contains(PermisoOperativo.GESTIONAR_SANCIONES);
     }
 

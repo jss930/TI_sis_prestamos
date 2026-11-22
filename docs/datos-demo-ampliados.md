@@ -1,10 +1,14 @@
 # Datos de demostración ampliados
 
+> Documento histórico de la colección de pruebas. La carga ampliada ya NO se
+> ejecuta al arrancar, ni siquiera con `demo`. Los nueve recursos indicados se
+> retiran sin borrar historiales. Ver [reglas vigentes](gestion-manual-y-avisos.md).
+
 ## Cómo cargarlos
 
-Reinicia el backend actualizado. El perfil `demo` (predeterminado en este
-proyecto académico) agrega la colección `ampliada-v1` después de la carga base.
-También funciona si la base ya contiene usuarios: no requiere borrar datos.
+La colección `ampliada-v1` se conserva como utilidad interna para las pruebas
+de historiales. No debe invocarse para reintroducir los recursos retirados.
+El perfil habitual es `supabase`, sin datos demo automáticos.
 
 La migración V16 crea una fila de control. La carga es transaccional y bloquea
 esa fila: se ejecuta una sola vez y los siguientes arranques no duplican ni

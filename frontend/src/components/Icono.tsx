@@ -1,5 +1,7 @@
 interface Props { nombre: string }
 const trazos: Record<string, string> = {
+  avisos: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+  calendario: 'M3 5h18v16H3zM3 10h18M7 2v6M17 2v6',
   'mi-cuenta': 'M20 21v-2a7 7 0 0 0-14 0v2M17 7a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
   resumen: 'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',
   personas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M17 4a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',

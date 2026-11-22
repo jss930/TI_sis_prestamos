@@ -1,4 +1,6 @@
 export type Pagina =
+  | 'avisos'
+  | 'calendario'
   | 'actividad'
   | 'resumen'
   | 'mi-cuenta'
@@ -160,6 +162,7 @@ export interface Sancion {
   fechaFin: string
   estado: EstadoSancion
   observaciones: string | null
+  multaPagada: boolean
 }
 
 export interface Reserva {
@@ -255,6 +258,28 @@ export interface NuevaInspeccionDevolucion {
   estadoFisico: 'DISPONIBLE' | 'DANADO' | 'PERDIDO'
   accesoriosFaltantes: boolean
   observaciones: string
+  sancion?: DatosSancion
+}
+
+export interface DatosSancion {
+  motivo: MotivoSancion
+  diasSuspension: number
+  multa: number
+  observaciones: string
+}
+export interface CambioSancion {
+  id: string; operadorId: string; accion: string; motivo: string
+  anterior: string; posterior: string; fecha: string
+}
+export interface Incidencia {
+  prestamoId: string; usuarioId: string; persona: string; detalle: string; diasSugeridos: number
+}
+export interface Aviso {
+  id: string; categoria: string; mensaje: string; ruta: string; leido: boolean; fecha: string
+}
+export interface Calendario {
+  feriados: string[]
+  cierres: Array<{ fecha: string; motivo: string }>
 }
 export interface InspeccionDevolucion extends NuevaInspeccionDevolucion {
   prestamoId: string

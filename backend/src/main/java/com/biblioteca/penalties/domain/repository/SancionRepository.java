@@ -16,6 +16,8 @@ public interface SancionRepository {
 
     Optional<Sancion> buscarPorId(SancionId id);
 
+    default Optional<Sancion> buscarPorIdParaActualizar(SancionId id) { return buscarPorId(id); }
+
     List<Sancion> listarTodas();
 
     List<Sancion> listarPorUsuario(UsuarioId usuarioId);

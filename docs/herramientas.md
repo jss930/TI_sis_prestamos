@@ -111,10 +111,12 @@ Instalan dependencias declaradas en `package.json`. El repositorio usa `pnpm-loc
 
 ### Docker Compose
 
-Levanta PostgreSQL y Adminer con un comando:
+Alternativa local explícita; el arranque habitual usa Supabase por `.env`.
+No se deben usar las dos bases como si se replicaran. Para elegir la alternativa
+local hay que configurar sus credenciales en `.env` y ejecutar:
 
 ```bash
-docker compose up -d
+docker compose --profile local up -d
 ```
 
 ### Adminer
