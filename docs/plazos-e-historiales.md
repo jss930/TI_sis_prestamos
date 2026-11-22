@@ -1,5 +1,8 @@
 # Plazos e historiales
 
+> Actualización: no hay renovaciones. Ver [gestión manual y avisos](gestion-manual-y-avisos.md)
+> para calendario hábil, tolerancia y multas manuales.
+
 ## Regla de plazos
 
 La misma política se aplica a préstamos y reservas. Los días son períodos exactos
@@ -18,13 +21,13 @@ también deben ocurrir dentro del horario de atención.
 
 La reserva conserva su anticipación mínima de 30 minutos. Una recogida tardía
 no extiende su vencimiento ni permite entregar con menos de una hora restante.
-Una renovación no puede superar el límite total desde la entrega original.
+No se permite renovar ni ampliar el vencimiento.
 
 ## Consultas protegidas
 
-- `GET /api/v1/prestamos`, detalle y renovación exigen un token válido.
+- `GET /api/v1/prestamos` y detalle exigen un token válido.
 - Sin permisos operativos, el listado devuelve únicamente préstamos propios.
-  Consultar o renovar un préstamo ajeno se rechaza con HTTP 403.
+  Consultar un préstamo ajeno se rechaza con HTTP 403.
 - Personal validado con permiso de registro o devolución y administradores
   pueden consultar préstamos para atender ventanilla.
 - Las sanciones solo las consulta su titular, un gestor de sanciones o el
@@ -32,8 +35,7 @@ Una renovación no puede superar el límite total desde la entrega original.
 - Reservas exige autenticación también para listar.
 - Cerrar sesión elimina los datos privados de la interfaz e invalida cargas
   anteriores; el catálogo público no solicita estas rutas protegidas.
-- La API de renovación admite `{"nuevoVencimiento":"...ISO-8601..."}`.
-  Si no se especifica, intenta ampliar una hora, siempre sujeta al máximo total.
+- La API de renovación se retiró.
 
 ## Formularios y acciones
 
@@ -45,8 +47,7 @@ límites antes de enviar. El backend vuelve a validar: la interfaz no concede pe
 La aprobación comprueba la disponibilidad futura en el servidor. No se desactiva
 solo porque una copia esté prestada actualmente. La entrega exige que haya
 comenzado la reserva, que no haya expirado la recogida y que quede al menos una
-hora de uso. La renovación solo aparece cuando queda margen dentro del máximo
-total; no convierte un préstamo de campus en uno de varios días.
+hora de uso. No se ofrecen renovaciones.
 
 `cd frontend && pnpm test` ejecuta las pruebas de matriz, límites y conversión
 horaria. `pnpm build` también las ejecuta antes de TypeScript/Vite, por lo que

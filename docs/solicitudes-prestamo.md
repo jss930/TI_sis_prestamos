@@ -1,5 +1,8 @@
 # Reservas horarias y préstamos directos
 
+> El calendario ahora excluye fines de semana, feriados y cierres.
+> No hay renovaciones. [Reglas vigentes y avisos](gestion-manual-y-avisos.md).
+
 ## 1. Vocabulario
 
 - **Reserva:** solicitud para usar un título en un intervalo futuro.
@@ -152,7 +155,7 @@ El backend obtiene el titular real del token. La petición no acepta el identifi
 ## 14. Usabilidad
 
 - Reglas visibles antes de enviar.
-- Selección de domicilio solo para libros.
+- Selección de domicilio para libros y equipos según el perfil.
 - Resumen antes de confirmar.
 - Estados y plazos legibles.
 - Mensajes de progreso, éxito y error.

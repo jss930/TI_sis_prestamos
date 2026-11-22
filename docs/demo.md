@@ -2,10 +2,14 @@
 
 ## 1. Preparación
 
-Desde la raíz:
+Configura `.env` con los datos de Supabase antes de iniciar; no se necesita
+PostgreSQL en Docker. Respalda la base antes de aplicar las nuevas migraciones.
+Ver [configuración y reglas vigentes](gestion-manual-y-avisos.md).
+
+Si había servicios locales, detenerlos sin borrar datos:
 
 ```powershell
-docker compose up -d
+docker compose --profile local stop
 ```
 
 Terminal del backend:
@@ -26,11 +30,13 @@ Comprobar:
 
 - Frontend: <http://localhost:5173>
 - Salud: <http://localhost:8080/actuator/health>
-- Adminer: <http://localhost:8081>
+- Base de datos: proyecto Supabase configurado en `.env`.
 
 ## 2. Cuentas
 
-Contraseña común: `password`.
+Las cuentas siguientes solo existen si se cargaron previamente o se activó
+explícitamente `demo`. No son cuentas creadas por el arranque habitual.
+Contraseña de demostración: `password`.
 
 | Correo | Uso en demo |
 |---|---|

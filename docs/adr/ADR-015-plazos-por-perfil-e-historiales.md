@@ -1,5 +1,10 @@
 # ADR-015: Plazos por perfil e historiales de lectura
 
+> Parcialmente sustituido: se retiraron las renovaciones, se añadió calendario
+> hábil y existe auditoría persistente de cambios de sanciones.
+> Ver [reglas actuales](../gestion-manual-y-avisos.md). El texto siguiente conserva
+> la decisión histórica.
+
 ## Decisión
 
 Sustituye el máximo general de 24 horas y la anticipación de dos horas

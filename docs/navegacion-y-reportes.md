@@ -4,13 +4,16 @@
 
 - Resumen y Catálogo.
 - Atención agrupa Reservas y Préstamos/devoluciones según permisos.
-- Personas incluye una pestaña de sanciones y accesos por persona.
+- Gestión de sanciones tiene acceso propio y requiere administrador general
+  con `GESTIONAR_SANCIONES`. Los titulares consultan Mis sanciones en Mi actividad.
+- Avisos está disponible para toda cuenta autenticada, incluso provisional.
+- Calendario permite al administrador general gestionar cierres.
 - Reportes está reservado al administrador; el historial propio se abre desde
   Mi actividad, junto a las pestañas de préstamos activos y reservas.
 - El nombre/avatar inferior abre Mi cuenta. Administración no repite accesos
   en el menú; su ruta anterior conserva la información de referencia.
 
-Las rutas anteriores de Mis préstamos, Mis reservas y Sanciones se mantienen
+Las rutas anteriores de Mis préstamos y Mis reservas se mantienen
 para enlaces existentes, pero no duplican entradas del menú. Solo hay una
 página activa. Los botones/enlaces usan distribución flex, altura mínima de
 44 px y espacios explícitos entre acciones, texto y tablas.
@@ -37,7 +40,8 @@ sección. Sin fechas se indica “Todo el historial disponible”.
 
 Imprimir / guardar PDF solicita expresamente el reporte completo filtrado,
 independientemente de las páginas abiertas. No se imprimen menú, filtros ni
-botones. Sanciones comparte la misma cabecera y estilo de impresión.
+botones. Los reportes conservan las sanciones históricas; su gestión manual
+dispone de una pantalla propia y de historial de cambios.
 Los listados de Atención y Mi actividad muestran préstamos activos; los
 cerrados y sus inspecciones permanecen en Reportes, sin cargar todo el historial
 al iniciar la aplicación.

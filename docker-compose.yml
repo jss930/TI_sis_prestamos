@@ -1,13 +1,15 @@
-# Fase 2: PostgreSQL para la persistencia JPA (backend por defecto).
+# Opcion local EXPLICITA; el backend habitual usa Supabase mediante .env.
+# No se conecta ni replica esta base con Supabase.
 # Los tests usan H2 y no necesitan este compose.
 #
 # Uso:
-#   docker compose up -d
-#   PostgreSQL: localhost:5432  (biblioteca / biblioteca / biblioteca)
+#   docker compose --profile local up -d
+#   PostgreSQL: localhost:55432  (biblioteca / biblioteca / biblioteca)
 #   Adminer:    http://localhost:8081
 #
 services:
   postgres:
+    profiles: ["local"]
     image: postgres:16-alpine
     container_name: biblioteca-postgres
     environment:
@@ -15,7 +17,7 @@ services:
       POSTGRES_USER: biblioteca
       POSTGRES_PASSWORD: biblioteca
     ports:
-      - "5432:5432"
+      - "55432:5432"
     volumes:
       - biblioteca_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,6 +27,7 @@ services:
       retries: 10
 
   adminer:
+    profiles: ["local"]
     image: adminer:4
     container_name: biblioteca-adminer
     ports:

@@ -1,0 +1,128 @@
+# Sanciones manuales, calendario, avisos y Supabase
+
+## Reglas actuales
+
+- No se ofrecen renovaciones. El contador historico se conserva en reportes.
+- Llegar tarde a recoger una reserva no genera sancion. Al inicio mas una hora,
+  la reserva aprobada expira sin multa.
+- La devolucion de un prestamo tiene una hora de tolerancia para la sugerencia
+  de sancion. NO modifica el vencimiento ni elimina el bloqueo por vencidos.
+- Hasta 60 minutos: cero dias sugeridos. Mas de 60 y hasta 1500 minutos
+  (25 horas): un dia. Mas de 25 y hasta 49 horas: dos dias. Se redondea hacia
+  arriba el exceso sobre una hora en periodos de 24 horas, con tope sugerido de
+  siete dias. El administrador decide los dias finales y la multa.
+- Solo una cuenta validada con AMBOS permisos `ADMINISTRAR_SISTEMA` y
+  `GESTIONAR_SANCIONES` puede registrar, modificar, revocar, confirmar pagos
+  o marcar sanciones cumplidas. El perfil ADMINISTRATIVO no basta.
+- Multas manuales en soles, con dos decimales, sin tarifa automatica.
+- Una sancion bloquea nuevas reservas y prestamos mientras quede suspension
+  vigente o una multa pendiente. Pagar no termina la suspension.
+- Revocar conserva el registro. Cada cambio guarda operador, fecha, motivo
+  y valores anteriores/posteriores. Las sanciones historicas pueden no tener
+  auditoria anterior a esta funcionalidad.
+
+## Devolucion
+
+«Recibir devolucion» muestra inspeccion, retraso y dias sugeridos. El
+administrador autorizado puede marcar «Registrar sancion con la devolucion»,
+decidir dias, importe y fundamento. Devolucion, inspeccion, sancion y avisos
+se guardan en una transaccion.
+
+Un operador con REGISTRAR_DEVOLUCION pero sin permiso de sanciones puede recibir
+el bien. Un retraso superior a una hora, dano, perdida o accesorios faltantes
+genera una incidencia pendiente. El administrador la evalua en Gestion de
+sanciones y registra una sancion o resuelve sin sancion, con justificacion.
+No hay sanciones automaticas ni multas duplicadas por el evento de retraso.
+
+Solo se registra una sancion por prestamo; si necesita correccion, se modifica.
+Tambien se pueden registrar sanciones sin prestamo desde la gestion.
+
+## Calendario
+
+Entregas y vencimientos previstos: lunes a viernes, 07:00–20:00, America/Lima,
+sin feriados nacionales peruanos. Jueves y Viernes Santo se calculan cada ano.
+Los feriados fijos vigentes se definen en CalendarioPeru y se deben revisar ante
+cambios legales. Referencia anual: https://www.gob.pe/feriados
+
+El administrador general registra cierres institucionales/locales en Calendario.
+Los dias no laborables compensables no se consideran feriados automaticamente:
+deben registrarse si la institucion no atiende. No se permite cerrar una fecha
+con reservas pendientes/aprobadas o devoluciones previstas de prestamos activos
+sin resolver previamente los compromisos.
+
+Un prestamo a domicilio puede transcurrir durante fines de semana. Si el maximo
+cae en un cierre, el vencimiento sugerido retrocede al ultimo dia habil, a las
+20:00, sin extender el maximo de tres/cinco dias de 24 horas.
+Un vencimiento explicito no habil se rechaza; no se cambia en silencio.
+Las devoluciones efectivas pueden registrarse fuera de jornada para no impedir
+recibir el bien. El servidor vuelve a validar todas las fechas.
+
+## Avisos
+
+Cada cuenta autenticada, incluso provisional, dispone de Avisos en el menu.
+Solo se consultan/marcan los avisos del titular real del token.
+Hay paginas de 20, filtros sobre los registros cargados, contador de no leidos
+y marcado individual o total.
+
+Se informa de revision/validacion de cuentas, cambios de estado y permisos,
+solicitudes/decisiones de reservas, recogida, expiracion, prestamos, devoluciones
+y sanciones. El personal recibe tareas segun sus permisos, no todos los datos
+de toda la comunidad. Un proceso detecta prestamos vencidos cada minuto sin
+repetir el mismo aviso. El contador web se actualiza cada minuto o al marcar.
+No hay chat, correo, SMS ni push. No se reconstruyen avisos anteriores a la
+migracion. Los enlaces siguen sujetos a los permisos actuales.
+
+## Catalogo retirado
+
+V18 identifica los nueve recursos pedidos por IDs propios de la carga demo;
+los tres libros tambien por titulo exacto e ISBN. Se archivan, NO se borran
+ejemplares ni historiales. No aparecen para reservar ni para nuevos prestamos.
+Si hay una reserva aprobada se respeta su entrega y se completa el archivado
+al terminar el compromiso. El proceso revisa cada minuto.
+Las solicitudes pendientes de esos titulos deben cancelarse o denegarse:
+no se aprueban ni reprograman. La carga ampliada ya no se ejecuta al arrancar.
+
+## Una sola base de datos
+
+El arranque normal usa Supabase por `.env`, sin fallback local ni demo:
+
+```properties
+DB_URL=jdbc:postgresql://HOST-SESSION-POOLER:5432/postgres?sslmode=require
+DB_USER=postgres.ID_DEL_PROYECTO
+DB_PASSWORD=CLAVE_PRIVADA
+BIBLIOTECA_TOKEN_SECRET=SECRETO_ALEATORIO_DE_AL_MENOS_32_CARACTERES
+```
+
+Copiar los datos exactos de Supabase > Connect > Session pooler.
+No sobrescribir un `.env` existente ni guardar claves en `.env.example`.
+Sin secreto se genera uno aleatorio por arranque y las sesiones se invalidan
+al reiniciar. Para conservarlas, configurar un secreto estable y privado.
+
+Para detener los servicios locales sin perder volumen:
+
+```bash
+docker compose --profile local stop
+```
+
+Docker queda como alternativa EXPLICITA (`--profile local`), no como segunda
+base ni replica. Usarla requiere cambiar las variables de conexion. No
+transfiere datos automaticamente. Nunca usar `down -v` para cambiar de base.
+
+Antes del primer arranque actualizado: respaldar Supabase y revisar V17/V18.
+Flyway aplica esas migraciones al iniciar. No usar una base compartida ajena
+al proyecto. Rotar en Supabase la clave antes expuesta en `.env.example`:
+quitarla del archivo no invalida la credencial.
+
+## API
+
+- `GET/POST /api/v1/sanciones`, `PATCH /api/v1/sanciones/{id}`
+- `POST /api/v1/sanciones/{id}/revocar|pago|cumplir` con `{"motivo":"..."}`
+- `GET /api/v1/sanciones/{id}/historial`
+- `GET /api/v1/sanciones/incidencias`
+- `POST /api/v1/sanciones/incidencias/{prestamoId}/descartar` con motivo
+- `GET /api/v1/avisos?pagina=0`
+- `POST /api/v1/avisos/{id}/leer`, `POST /api/v1/avisos/leer-todos`
+- `GET /api/v1/calendario?anio=2026`
+- `POST/DELETE /api/v1/calendario/cierres/{fecha}`; POST requiere motivo
+
+La ruta de renovacion fue retirada. Se conserva su historial, no la operacion.
