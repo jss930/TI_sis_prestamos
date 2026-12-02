@@ -27,7 +27,7 @@ public final class Sancion extends AggregateRoot<SancionId> {
     private MotivoSancion motivo;
     private int diasSuspension;
     private MontoMulta multa;
-    private final LocalDate fechaInicio;
+    private LocalDate fechaInicio;
     private LocalDate fechaFin;
     private String observaciones;
     private boolean multaPagada;
@@ -80,7 +80,7 @@ public final class Sancion extends AggregateRoot<SancionId> {
                                  MotivoSancion motivo, int diasSuspension, MontoMulta multa,
                                  LocalDate fechaInicio, String observaciones) {
         Sancion sancion = new Sancion(id, usuarioId, prestamoId, motivo, diasSuspension,
-                multa, fechaInicio, fechaInicio.plusDays(Math.max(1, diasSuspension)),
+                multa, fechaInicio, fechaInicio.plusDays(diasSuspension),
                 EstadoSancion.ACTIVA, observaciones);
         sancion.registrarEvento(new SancionRegistradaEvent(
                 id, usuarioId, motivo, diasSuspension, multa, sancion.fechaFin, Instant.now()));
@@ -105,16 +105,25 @@ public final class Sancion extends AggregateRoot<SancionId> {
     }
 
     public void modificar(MotivoSancion motivo, int dias, MontoMulta multa, String observaciones) {
-        if (estado != EstadoSancion.ACTIVA)
-            throw new BusinessRuleException("SANCION_NO_ACTIVA", "Solo se modifican sanciones activas");
-        if (dias < 0 || (dias == 0 && multa.monto().signum() == 0))
-            throw new DomainException("SANCION_VACIA", "Indica dias de suspension o una multa");
-        if (multa.monto().compareTo(this.multa.monto()) != 0) multaPagada = false;
+        if (dias < 0)
+            throw new DomainException("DIAS_SUSPENSION_INVALIDOS", "Los días de suspensión no pueden ser negativos");
+        if (estado == EstadoSancion.ANULADA && (dias != 0 || multa.monto().signum() != 0))
+            throw new BusinessRuleException("REACTIVACION_REQUERIDA", "Para aplicar días o multa, confirma explícitamente la reactivación");
+        if (estado == EstadoSancion.ACTIVA && multa.monto().compareTo(this.multa.monto()) != 0) multaPagada = false;
         this.motivo = Objects.requireNonNull(motivo);
         this.diasSuspension = dias;
         this.multa = Objects.requireNonNull(multa);
         this.fechaFin = fechaInicio.plusDays(dias);
         this.observaciones = normalizar(observaciones);
+    }
+
+    public void reactivar(LocalDate hoy) {
+        if (estado == EstadoSancion.ACTIVA)
+            throw new BusinessRuleException("SANCION_YA_ACTIVA", "La sanción ya está activa");
+        estado = EstadoSancion.ACTIVA;
+        fechaInicio = Objects.requireNonNull(hoy);
+        fechaFin = hoy;
+        multaPagada = false;
     }
 
     public void confirmarPago() {

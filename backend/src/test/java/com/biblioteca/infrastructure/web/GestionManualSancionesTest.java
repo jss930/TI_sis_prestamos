@@ -84,16 +84,39 @@ class GestionManualSancionesTest {
                 new PeriodoPrestamo(LocalDate.of(2026,11,17),LocalDate.of(2026,11,17)), LugarUso.EN_CAMPUS,
                 ahora.minusSeconds(4*3600),ahora.minusSeconds(2*3600)));
     }
-    @Test void soloAdministradorGeneralConPermisoPuedeSancionar() throws Exception {
+    @Test void bibliotecaYAdministracionPuedenSancionarConPermisoExplicito() throws Exception {
         var personal=usuarios.guardar(Fixtures.docenteValidado());
+        mvc.perform(get("/api/v1/sanciones/incidencias").header("Authorization",token(personal))).andExpect(status().isForbidden());
         personal.otorgarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(personal);
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json")
+                .content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false}")).andExpect(status().isOk());
         mvc.perform(post("/api/v1/sanciones").header("Authorization",token(personal))
-                .contentType("application/json").content(alta())).andExpect(status().isForbidden());
+                .contentType("application/json").content(alta().replace("\"motivo\"", "\"prestamoId\":\""+p.id().value()+"\",\"motivo\"")))
+                .andExpect(status().isCreated());
         admin.revocarPermiso(PermisoOperativo.GESTIONAR_SANCIONES); usuarios.guardar(admin);
         mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin))
                 .contentType("application/json").content(alta())).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/sanciones/incidencias").header("Authorization",token(admin)))
                 .andExpect(status().isForbidden());
+    }
+    @Test void administracionSinGestionPuedeConsultarDetallesPeroNoModificar() throws Exception {
+        String id=crear();
+        var lector=Fixtures.docenteValidado();
+        lector.otorgarPermiso(PermisoOperativo.ADMINISTRAR_SISTEMA);
+        usuarios.guardar(lector);
+        em.flush();
+        mvc.perform(get("/api/v1/sanciones/"+id).header("Authorization",token(lector)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+        mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(lector)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/sanciones/bandeja").param("vista","TODAS").header("Authorization",token(lector)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(lector))
+                .contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":0,"multa":0,"observaciones":"Solo lectura","justificacion":"No autorizado"}
+                """)).andExpect(status().isForbidden());
     }
     @Test void registrarModificarRevocarConservaHistorialYAviso() throws Exception {
         String id=crear();
@@ -281,5 +304,91 @@ class GestionManualSancionesTest {
         })).isInstanceOf(IllegalStateException.class);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE detalle LIKE ?",Long.class,
                 "%"+referencia.value()+"%")).isZero();
+    }
+
+    @Test void corregirRevocadaNoReactivaYReactivarExigeDecisionExplicita() throws Exception {
+        String id=crear();
+        mvc.perform(post("/api/v1/sanciones/"+id+"/revocar").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Se deja sin efecto\"}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(admin)).contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":0,"multa":0,"observaciones":"Daño corregido, sin deuda","justificacion":"Revisión de evidencia"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ANULADA"))
+                .andExpect(jsonPath("$.vigente").value(false));
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(admin)).contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":2,"multa":10,"observaciones":"Daño confirmado","justificacion":"Corrección"}
+                """)).andExpect(status().isConflict());
+        when(clock.instant()).thenReturn(ahora.plusSeconds(86400));
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(admin)).contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":2,"multa":10,"observaciones":"Daño confirmado","justificacion":"Nueva evidencia revisada","reactivar":true}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ACTIVA"))
+                .andExpect(jsonPath("$.fechaInicio").value("2026-11-18")).andExpect(jsonPath("$.vigente").value(true));
+        mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].accion").value("REACTIVAR"))
+                .andExpect(jsonPath("$[0].responsable").value(admin.nombreCompleto().value()))
+                .andExpect(jsonPath("$[0].correlacion").isNotEmpty());
+    }
+
+    @Test void advertenciaCeroNoBloqueaYSeConsultaEnHistorial() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion").header("Authorization",token(admin))
+                .contentType("application/json").content("""
+                {"estadoFisico":"DANADO","accesoriosFaltantes":false,"observaciones":"Daño superficial documentado",
+                 "sancion":{"motivo":"DANO","diasSuspension":0,"multa":0,"observaciones":"Advertencia sin bloqueo"}}
+                """)).andExpect(status().isOk());
+        assertThat(sanciones.existeActivaPara(alumno.id(),LocalDate.of(2026,11,17))).isFalse();
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(admin)).param("vista","HISTORIAL"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.activas").value(0))
+                .andExpect(jsonPath("$.registros[0].vigente").value(false));
+    }
+
+    @Test void bandejaBuscaEnServidorYProtegeDatosAjenos() throws Exception {
+        String id=crear();
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(admin)).param("busqueda","Clean"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(admin)).param("busqueda","%"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(admin)).param("pagina","-1"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(alumno)))
+                .andExpect(status().isOk());
+        var ajeno=usuarios.guardar(Fixtures.docenteValidado());
+        mvc.perform(get("/api/v1/sanciones/"+id).header("Authorization",token(ajeno))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(ajeno))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/v1/sanciones/"+id).header("Authorization",token(ajeno)).contentType("application/json").content("""
+                {"motivo":"DANO","diasSuspension":0,"multa":0,"observaciones":"Intento sin permiso","justificacion":"No autorizado"}
+                """)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(ajeno)).param("usuarioId",alumno.id().value().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(ajeno)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test void bandejaPaginaSinCargarTodoElHistorial() throws Exception {
+        for (int n=0;n<23;n++) {
+            sanciones.guardar(com.biblioteca.penalties.domain.model.Sancion.manual(SancionId.nuevo(),alumno.id(),null,
+                    com.biblioteca.penalties.domain.model.MotivoSancion.DANO,1,
+                    com.biblioteca.penalties.domain.vo.MontoMulta.deSoles(java.math.BigDecimal.ZERO),
+                    LocalDate.of(2026,11,17),"Registro histórico "+n));
+        }
+        em.flush();
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(alumno)).param("vista","TODAS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(23)).andExpect(jsonPath("$.registros.length()").value(20));
+        mvc.perform(get("/api/v1/sanciones/bandeja").header("Authorization",token(alumno)).param("vista","TODAS").param("pagina","1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.registros.length()").value(3)).andExpect(jsonPath("$.total").value(23));
+    }
+
+    @Test void avisosFiltranEnServidorSinMostrarIdentificadoresEnMensajes() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"estadoFisico\":\"DANADO\",\"accesoriosFaltantes\":false,\"observaciones\":\"Daño en una página\"}"))
+                .andExpect(status().isOk());
+        var cuerpo=mvc.perform(get("/api/v1/avisos").header("Authorization",token(admin)).param("categoria","SANCION").param("soloNoLeidos","true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(cuerpo).get("avisos").get(0).get("mensaje").asText()).contains("devolución","Clean Code")
+                .doesNotContain(p.id().value().toString(),"false","DISPONIBLE");
+        mvc.perform(get("/api/v1/avisos").header("Authorization",token(admin)).param("categoria","CUENTA"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/prestamos/"+p.id().value()+"/detalle").header("Authorization",token(alumno)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.inspeccion.observaciones").value("Daño en una página"));
     }
 }

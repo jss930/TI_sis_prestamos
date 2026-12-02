@@ -35,6 +35,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/prestamos")
 public class PrestamoController {
+    private final com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles;
 
     private final RegistrarPrestamoUseCase registrar;
     private final RegistrarDevolucionUseCase devolver;
@@ -53,7 +54,8 @@ public class PrestamoController {
                               com.biblioteca.identity.domain.repository.UsuarioRepository usuarios,
                               com.biblioteca.infrastructure.security.AccesoHistorial acceso,
                               java.time.Clock clock,
-                              com.biblioteca.circulation.application.usecase.InspeccionarDevolucionUseCase inspeccionar) {
+                              com.biblioteca.circulation.application.usecase.InspeccionarDevolucionUseCase inspeccionar,
+                              com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles) {
         this.registrar = registrar;
         this.devolver = devolver;
         this.listar = listar;
@@ -63,6 +65,7 @@ public class PrestamoController {
         this.acceso = acceso;
         this.clock = clock;
         this.inspeccionar = inspeccionar;
+        this.detalles = detalles;
     }
 
     @GetMapping
@@ -86,6 +89,15 @@ public class PrestamoController {
         var prestamo = obtener.ejecutar(new PrestamoId(id));
         acceso.exigirPropietarioOPersonal(actor, prestamo.prestatarioId());
         return aResponse(prestamo);
+    }
+
+    @GetMapping("/{id}/detalle")
+    public com.biblioteca.circulation.application.usecase.ConsultarHistorialUseCase.Movimiento detalle(
+            @PathVariable UUID id, @RequestHeader(value="Authorization",required=false) String token) {
+        var actor=acceso.actor(token);
+        var prestamo=obtener.ejecutar(new PrestamoId(id));
+        acceso.exigirPropietarioOPersonal(actor,prestamo.prestatarioId());
+        return detalles.consultar(prestamo.id());
     }
 
     @PostMapping

@@ -14,8 +14,7 @@ export function opcionesNavegacion(permisos: PermisoOperativo[], validada: boole
   if (permisos.includes('REGISTRAR_PRESTAMO') || permisos.includes('REGISTRAR_DEVOLUCION')) opciones.push('prestamos')
   if (puedeVerPersonas(permisos)) opciones.push('personas')
   if (permisos.includes('ADMINISTRAR_SISTEMA')) opciones.push('historial')
-  if (permisos.includes('ADMINISTRAR_SISTEMA') && permisos.includes('GESTIONAR_SANCIONES')) opciones.push('sanciones')
-  if (permisos.includes('ADMINISTRAR_SISTEMA')) opciones.push('calendario')
+  if (permisos.includes('GESTIONAR_SANCIONES')) opciones.push('sanciones')
   opciones.push('avisos')
   opciones.push('actividad')
   return opciones

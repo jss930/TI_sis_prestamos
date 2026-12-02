@@ -132,6 +132,7 @@ La administración concede o revoca permisos directamente a cada usuario.
 | Lista de espera | No existe |
 | Recogida | Desde el inicio hasta antes del fin reservado; puede quedar menos de una hora, sin extender el vencimiento |
 | Sanciones | Desde devolución inspeccionada, vinculadas al préstamo; revocar deja días y monto en cero y conserva auditoría |
+| Gestión de sanciones | Permiso GESTIONAR_SANCIONES para biblioteca o administración; bandejas paginadas, panel lateral, correcciones y reactivación explícita |
 | Trazabilidad | Reportes incluye bitácora administrativa de escrituras y eventos; Préstamos incluye historial de devoluciones |
 | Si no recoge | La reserva expira sin sanción |
 | Reprogramación | Solo pendiente y hasta 1 hora antes del inicio |

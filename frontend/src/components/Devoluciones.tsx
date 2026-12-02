@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, mensajeDeError } from '../services/api'
 import type { Historial } from '../types'
-import DetallePrestamo from './DetallePrestamo'
+import AccesoExpediente from './AccesoExpediente'
 import { fechaHoraLima } from '../utils/format'
 
 export default function Devoluciones() {
@@ -22,7 +22,9 @@ export default function Devoluciones() {
     {error && <p role="alert">{error}</p>}
     {cargando ? <p role="status">Consultando devoluciones…</p> : <>
       {!filas.length && <p>No hay devoluciones en esta página.</p>}
-      {filas.map((p) => <article className="aviso" key={p.id}><strong>{p.prestatario} · {p.devolucion && fechaHoraLima(p.devolucion)}</strong><DetallePrestamo prestamo={p} /></article>)}
+      {filas.map((p) => <article className="fila-caso" key={p.id}><div><strong>{p.prestatario}</strong><small>{p.titulo} · {p.barcode} · {p.devolucion && fechaHoraLima(p.devolucion)}</small></div>
+        <div className="acciones-fila"><AccesoExpediente tipo="inspeccion" id={p.id} className="boton secundario">Ver inspección</AccesoExpediente>
+          <AccesoExpediente tipo="historial" id={p.id}>Ver recorrido</AccesoExpediente></div></article>)}
     </>}
     <div className="acciones-fila"><button className="boton secundario" disabled={cargando || pagina === 0} onClick={() => setPagina(pagina-1)}>Anterior</button>
       <span>Página {pagina+1}</span><button className="boton secundario" disabled={cargando || filas.length < 20} onClick={() => setPagina(pagina+1)}>Siguiente</button></div>

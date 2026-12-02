@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { api, mensajeDeError } from '../services/api'
 import type { Aviso } from '../types'
 import { fechaHoraLima } from '../utils/format'
+import { textoLegible } from '../utils/presentacion'
+import Icono from '../components/Icono'
 
 export default function Avisos({ actualizarContador }: { actualizarContador: () => void }) {
   const navegar = useNavigate()
@@ -10,25 +12,25 @@ export default function Avisos({ actualizarContador }: { actualizarContador: () 
   const [pagina, setPagina] = useState(0)
   const [soloNoLeidos, setSoloNoLeidos] = useState(false)
   const [categoria, setCategoria] = useState('')
-  const [hayMas, setHayMas] = useState(false)
+  const [total, setTotal] = useState(0)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let activo = true
     setOcupado(true); setError('')
-    void api.getAvisos(pagina).then((r) => {
+    void api.getAvisos(pagina,categoria,soloNoLeidos).then((r) => {
       if (!activo) return
-      setAvisos((anteriores) => pagina === 0 ? r.avisos : [...anteriores.filter((a) => !r.avisos.some((b) => b.id === a.id)), ...r.avisos])
-      setHayMas(r.avisos.length === 20)
+      setAvisos(r.avisos)
+      setTotal(r.total)
     }).catch((e) => { if (activo) setError(mensajeDeError(e)) }).finally(() => { if (activo) setOcupado(false) })
     return () => { activo = false }
-  }, [pagina, version])
+  }, [pagina, version, categoria, soloNoLeidos])
   async function leer(a: Aviso) {
     setOcupado(true); setError('')
     try {
       await api.leerAviso(a.id); actualizarContador()
-      setAvisos((actuales) => actuales.map((v) => v.id === a.id ? { ...v, leido:true } : v))
+      setVersion((v) => v+1)
     } catch (e) { setError(mensajeDeError(e)) } finally { setOcupado(false) }
   }
   return <section className="panel">
@@ -36,20 +38,21 @@ export default function Avisos({ actualizarContador }: { actualizarContador: () 
       <button className="boton secundario" disabled={ocupado} onClick={() => { setPagina(0); setVersion((v) => v+1); actualizarContador() }}>Actualizar</button>
       <button className="boton secundario" disabled={ocupado} onClick={() => {
         setOcupado(true)
-        void api.leerTodosAvisos().then(() => { setAvisos((a) => a.map((v) => ({ ...v, leido:true }))); actualizarContador() })
+        void api.leerTodosAvisos().then(() => { setPagina(0); setVersion((v) => v+1); actualizarContador() })
           .catch((e) => setError(mensajeDeError(e))).finally(() => setOcupado(false))
       }}>Marcar todos como leídos</button></div></div>
-    <div className="campos dos"><label>Categoría<select value={categoria} onChange={(e) => setCategoria(e.target.value)}><option value="">Todas</option>
-      <option value="CUENTA">Cuenta</option><option value="RESERVA">Reserva</option><option value="PRESTAMO">Préstamo</option><option value="SANCION">Sanción</option></select></label>
-      <label><input type="checkbox" checked={soloNoLeidos} onChange={(e) => setSoloNoLeidos(e.target.checked)} /> Solo no leídos</label></div>
+    <div className="formulario filtros-compactos"><label>Categoría<select value={categoria} onChange={(e) => { setCategoria(e.target.value); setPagina(0) }}><option value="">Todas las categorías</option>
+      <option value="CUENTA">Mi cuenta</option><option value="RESERVA">Reservas</option><option value="PRESTAMO">Préstamos y devoluciones</option><option value="SANCION">Sanciones y decisiones</option></select></label>
+      <label className="opcion-permiso"><input type="checkbox" checked={soloNoLeidos} onChange={(e) => { setSoloNoLeidos(e.target.checked); setPagina(0) }} /> Solo no leídos</label></div>
     {error && <p className="aviso error-aviso" role="alert">{error}</p>}
-    {avisos.filter((a) => (!soloNoLeidos || !a.leido) && (!categoria || a.categoria === categoria)).map((a) => <article key={a.id} className="aviso">
-      <strong>{!a.leido && '● '}{a.categoria} · {fechaHoraLima(a.fecha)}</strong><p>{a.mensaje}</p>
+    {avisos.map((a) => <article key={a.id} className={`aviso-tarjeta${a.leido ? ' leido' : ''}`}>
+      <div className="caso-icono"><Icono nombre={a.categoria === 'SANCION' ? 'sanciones' : a.categoria === 'RESERVA' ? 'reservas' : a.categoria === 'CUENTA' ? 'personas' : 'prestamos'} /></div><div className="aviso-contenido">
+      <strong>{!a.leido && <span className="estado-caso pendiente">Nuevo</span>} {({ CUENTA:'Cuenta', RESERVA:'Reserva', PRESTAMO:'Préstamo', SANCION:'Decisión de biblioteca' } as Record<string,string>)[a.categoria]}<small>{fechaHoraLima(a.fecha)}</small></strong><p>{textoLegible(a.mensaje,'Hay una actualización en tu expediente. Consulta el detalle.')}</p>
       <div className="acciones-fila">{!a.leido && <button className="boton secundario" disabled={ocupado} onClick={() => void leer(a)}>Marcar leído</button>}
         <button className="boton terciario" onClick={() => navegar(a.ruta)}>Ver detalle</button></div>
-    </article>)}
+    </div></article>)}
     {!ocupado && !avisos.length && <p>No tienes avisos todavía. Los nuevos movimientos aparecerán aquí.</p>}
-    {hayMas && <button className="boton secundario" disabled={ocupado} onClick={() => setPagina((p) => p+1)}>Ver 20 más</button>}
-    <p className="texto-suave">Los filtros se aplican a los avisos cargados. Usa «Ver 20 más» para consultar anteriores.</p>
+    <footer className="paginacion"><span>{total} aviso(s) · Página {pagina+1}</span><div><button className="boton terciario" disabled={ocupado || pagina === 0} onClick={() => setPagina(pagina-1)}>Anterior</button>
+      <button className="boton secundario" disabled={ocupado || (pagina+1)*20 >= total} onClick={() => setPagina(pagina+1)}>Siguiente</button></div></footer>
   </section>
 }

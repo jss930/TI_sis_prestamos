@@ -6,7 +6,7 @@ export default function Administracion({ datos, permisos }: {
   const resumen = [
     ['Catálogo', datos.catalogo.length], ['Ejemplares', datos.ejemplares.length],
     ['Personas', datos.usuarios.length], ['Préstamos', datos.prestamos.length],
-    ['Sanciones', datos.sanciones.length], ['Reservas', datos.reservas.length],
+    ['Sanciones activas', datos.totalSancionesActivas ?? datos.sanciones.length], ['Reservas', datos.reservas.length],
   ]
   return <>
     {!permisos.includes('ADMINISTRAR_SISTEMA') && <div className="aviso">Esta vista requiere permiso de administración.</div>}

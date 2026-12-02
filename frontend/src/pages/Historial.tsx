@@ -6,8 +6,9 @@ import { api, mensajeDeError } from '../services/api'
 import type { CatalogoItem, Ejemplar, Historial as DatosHistorial, Usuario } from '../types'
 import CabeceraReporte from '../components/CabeceraReporte'
 import DetallePrestamo from '../components/DetallePrestamo'
-import Auditoria from '../components/Auditoria'
+import AccesoExpediente from '../components/AccesoExpediente'
 import { unirRegistros } from '../utils/reportes'
+import { textoLegible } from '../utils/presentacion'
 
 const VACIOS = { desde: '', hasta: '', estado: '', busqueda: '' }
 const fechaHora = (valor: string | null) => valor
@@ -21,8 +22,12 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
     : parametros.get('tipo') === 'usuario' ? 'usuario' : 'general' : 'usuario'
   const id = tipo === 'general' ? '' : administrador
     ? parametros.get('id') || (tipo === 'usuario' ? usuarioId : ejemplares[0]?.id ?? '') : usuarioId
-  const [filtros, setFiltros] = useState(VACIOS)
-  const [aplicados, setAplicados] = useState(VACIOS)
+  const iniciales = () => ({
+    desde: parametros.get('desde') ?? '', hasta: parametros.get('hasta') ?? '',
+    estado: parametros.get('estado') ?? '', busqueda: parametros.get('busqueda') ?? '',
+  })
+  const [filtros, setFiltros] = useState(iniciales)
+  const [aplicados, setAplicados] = useState(iniciales)
   const [reporte, setReporte] = useState<DatosHistorial | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -82,10 +87,14 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
       setError('La fecha inicial no puede superar la final.'); return
     }
     setAplicados({ ...filtros })
+    setParametros((actuales) => {
+      const nuevos = new URLSearchParams(actuales)
+      Object.entries(filtros).forEach(([clave, valor]) => { if (valor) nuevos.set(clave,valor); else nuevos.delete(clave) })
+      return nuevos
+    }, { replace: true })
   }
 
   return <div className="historial-contenedor">
-    {administrador && <details className="no-imprimir"><summary>Consultar trazabilidad del sistema</summary><Auditoria usuarios={usuarios} /></details>}
     <form className="panel formulario historial-filtros no-imprimir" onSubmit={filtrar}>
       <h2>{administrador ? 'Consultar reportes' : 'Mi historial'}</h2>
       {administrador && <div className="campos dos">
@@ -99,19 +108,21 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
             : ejemplares.map((c) => <option key={c.id} value={c.id}>{c.barcode} · {catalogo.find((i) => i.id === c.catalogoItemId)?.titulo}</option>)}
         </select></label>}
       </div>}
-      <div className="campos dos">
+      <div className="campos filtros-prestamos">
         <label>Desde<input type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={(e) => setFiltros({ ...filtros, desde: e.target.value })} /></label>
         <label>Hasta (incluido)<input type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })} /></label>
         <label>Estado del préstamo<select value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}>
           <option value="">Todos</option><option value="ACTIVO">Activo</option><option value="DEVUELTO">Devuelto</option><option value="PERDIDO">Perdido</option>
         </select></label>
-      </div>
-      <label>Buscar préstamo por persona o bien<input type="search" maxLength={120} value={filtros.busqueda}
+        <label>Buscar préstamo por persona o bien<input type="search" maxLength={120} value={filtros.busqueda}
         placeholder="Nombre, correo, código, título o código de ejemplar" onChange={(e) => setFiltros({ ...filtros, busqueda: e.target.value })} /></label>
-      <p>Fechas en Lima: entrega para préstamos, inicio para reservas y alta para sanciones. El estado y la búsqueda se aplican solo a préstamos.</p>
+      </div>
       <div className="acciones-fila">
         <button className="boton primario" disabled={cargando || cargandoMas || imprimiendo}>Aplicar filtros</button>
-        <button className="boton secundario" type="button" disabled={cargando || imprimiendo} onClick={() => { setFiltros(VACIOS); setAplicados({ ...VACIOS }) }}>Limpiar filtros</button>
+        <button className="boton secundario" type="button" disabled={cargando || imprimiendo} onClick={() => {
+          setFiltros(VACIOS); setAplicados({ ...VACIOS })
+          setParametros((actuales) => { const nuevos = new URLSearchParams(actuales); Object.keys(VACIOS).forEach((clave) => nuevos.delete(clave)); return nuevos }, { replace: true })
+        }}>Limpiar filtros</button>
         <button className="boton secundario" type="button" disabled={cargando || !reporte || imprimiendo} onClick={() => void imprimir()}>{imprimiendo ? 'Preparando reporte completo…' : 'Imprimir / guardar PDF'}</button>
       </div>
     </form>
@@ -150,13 +161,17 @@ function ContenidoHistorial({ reporte }: { reporte: DatosHistorial }) {
         <h3>Préstamos ({reporte.totalPrestamos})</h3>
         {!reporte.prestamos.length ? <p>No hay préstamos para estos filtros.</p> : <div className="tabla-contenedor"><table>
           <caption>Entregas, devoluciones e inspecciones. Horas de Lima.</caption>
-          <thead><tr><th>Bien / copia</th><th>Prestatario</th><th>Entregó</th><th>Entrega</th><th>Vencimiento</th><th>Devolución</th><th>Resultado</th><th>Inspección</th></tr></thead>
+          <thead><tr><th>Bien / copia</th><th>Prestatario</th><th>Entregó</th><th>Entrega</th><th>Vencimiento</th><th>Devolución</th><th>Resultado</th><th>Inspección</th><th className="no-imprimir">Recorrido</th></tr></thead>
           <tbody>{reporte.prestamos.map((p) => <tr key={p.id}>
             <td>{p.titulo}<small className="tabla-subtexto">{p.barcode} · {p.lugarUso === 'DOMICILIO' ? 'Domicilio' : 'Campus'} · {p.renovaciones} renovaciones</small></td>
             <td>{p.prestatario}</td><td>{p.operador}</td><td>{fechaHora(p.entrega)}</td><td>{fechaHora(p.vencimiento)}</td><td>{fechaHora(p.devolucion)}</td>
             <td><EtiquetaEstado estado={p.vencido ? 'VENCIDO' : p.estado} />{p.devolucion && <small className="tabla-subtexto">{p.devolucionTardia ? 'Devuelto tarde' : 'Devuelto a tiempo'}</small>}</td>
-            <td>{p.inspeccion ? <><strong>{p.inspeccion.estadoFisico}</strong><small className="tabla-subtexto">Recibió: {p.inspeccion.recibidoPor} · {fechaHora(p.inspeccion.fecha)}</small>
-              <span>{p.inspeccion.accesoriosFaltantes ? 'Accesorios faltantes. ' : ''}{p.inspeccion.observaciones || 'Sin observaciones'}</span></> : 'Sin inspección registrada'}</td>
+            <td>{p.inspeccion ? <><EtiquetaEstado estado={p.inspeccion.estadoFisico} />
+              <div className="no-imprimir"><AccesoExpediente tipo="inspeccion" id={p.id}>Ver</AccesoExpediente></div>
+              <div className="solo-imprimir"><small>Recibió: {p.inspeccion.recibidoPor} · {fechaHora(p.inspeccion.fecha)}</small>
+                <span>{p.inspeccion.accesoriosFaltantes ? 'Accesorios faltantes. ' : ''}{textoLegible(p.inspeccion.observaciones)}</span></div>
+            </> : 'Sin inspección registrada'}</td>
+            <td className="no-imprimir"><AccesoExpediente tipo="historial" id={p.id}>Ver</AccesoExpediente></td>
           </tr>)}</tbody>
         </table></div>}
       </section>
@@ -169,10 +184,10 @@ function ContenidoHistorial({ reporte }: { reporte: DatosHistorial }) {
       </section>
       <section className="panel"><h3>Sanciones ({reporte.totalSanciones})</h3>
         {!reporte.sanciones.length ? <p>No hay sanciones para estos filtros.</p> : <div className="tabla-contenedor"><table>
-          <thead><tr><th>Persona</th><th>Préstamo e inspección</th><th>Motivo</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th></tr></thead>
-          <tbody>{reporte.sanciones.map((s) => <tr key={s.id}><td>{s.persona}</td><td><DetallePrestamo prestamo={s.prestamo} expandido /></td><td>{s.motivo}</td><td>{s.diasSuspension}</td><td>{s.inicio}</td><td>{s.fin}</td><td>{s.estado}</td><td>S/ {s.multa.toFixed(2)}{s.multa > 0 && (s.multaPagada ? ' · Pagada' : ' · Pendiente')}</td><td>{s.observaciones || '—'}</td></tr>)}</tbody>
+          <thead><tr><th>Persona</th><th>Préstamo e inspección</th><th>Motivo</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th><th className="no-imprimir">Decisión</th></tr></thead>
+          <tbody>{reporte.sanciones.map((s) => <tr key={s.id}><td>{s.persona}</td><td><div className="no-imprimir"><DetallePrestamo prestamo={s.prestamo} /></div><div className="solo-imprimir"><DetallePrestamo prestamo={s.prestamo} expandido /></div></td><td>{s.motivo === 'DANO' ? 'Daño' : s.motivo === 'PERDIDA' ? 'Pérdida' : 'Retraso'}</td><td>{s.diasSuspension}</td><td>{s.inicio}</td><td>{s.fin}</td><td>{s.estado === 'ANULADA' ? 'Sin efecto' : s.estado === 'CUMPLIDA' ? 'Cumplida' : 'Activa'}</td><td>S/ {s.multa.toFixed(2)}{s.multa > 0 && (s.multaPagada ? ' · Pagada' : ' · Pendiente')}</td><td><span className="observacion-breve no-imprimir">{textoLegible(s.observaciones,'—')}</span><span className="solo-imprimir">{textoLegible(s.observaciones,'—')}</span></td>
+            <td className="no-imprimir"><AccesoExpediente tipo="sancion" id={s.id}>Ver</AccesoExpediente></td></tr>)}</tbody>
         </table></div>}
       </section>
-      <footer><small>Reporte de operaciones registradas; no es una auditoría de cada cambio. Los datos históricos sin inspección se muestran como no registrados.</small></footer>
     </article>
 }

@@ -27,7 +27,7 @@ const PERMISOS: Array<{ id: PermisoOperativo; texto: string }> = [
   { id: 'REGISTRAR_DEVOLUCION', texto: 'Registrar devoluciones' },
   { id: 'VALIDAR_USUARIO_PROVISIONAL', texto: 'Validar cuentas' },
   { id: 'GESTIONAR_CATALOGO', texto: 'Gestionar catálogo' },
-  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones (requiere también Administrar sistema)' },
+  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones, advertencias y multas' },
   { id: 'GESTIONAR_USUARIOS', texto: 'Gestionar usuarios' },
 ]
 export default function Personas({ usuarios, permisos, operadorId, crearUsuario, validarUsuario,
@@ -102,7 +102,7 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
       {funciones(usuario).map((funcion) => <span key={funcion}>{funcion}</span>)}
     </div> },
     { clave: 'acciones', titulo: 'ACCIÓN', render: (usuario) => <div className="acciones-fila">
-      {(permisos.includes('GESTIONAR_SANCIONES') || puedeAdministrar) && <button className="boton secundario" type="button" disabled={procesando}
+      {permisos.includes('GESTIONAR_SANCIONES') && <button className="boton secundario" type="button" disabled={procesando}
         onClick={() => navegar(`/personas?vista=sanciones&usuario=${usuario.id}`)}>Ver sanciones</button>}
       {puedeAdministrar && <button className="boton secundario" type="button" disabled={procesando}
         onClick={() => navegar(`/historial?tipo=usuario&id=${usuario.id}`)}>Ver historial</button>}

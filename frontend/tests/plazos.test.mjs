@@ -3,6 +3,24 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import ts from 'typescript'
 
+const expedientesSource = await readFile(new URL('../src/utils/expedientes.ts', import.meta.url), 'utf8')
+const expedientesJS = ts.transpileModule(expedientesSource, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
+const { leerExpediente, parametrosExpediente } = await import(`data:text/javascript;base64,${Buffer.from(expedientesJS).toString('base64')}`)
+
+test('panel contextual conserva filtros y selección sin acumular paneles', () => {
+  const id = '33333333-3333-4333-8333-333333333333'
+  const originales = new URLSearchParams('tipo=usuario&busqueda=Daño&estado=DEVUELTO&sancion=origen')
+  const abiertos = parametrosExpediente(originales, { tipo: 'inspeccion', id })
+  assert.deepEqual(leerExpediente(abiertos), { tipo: 'inspeccion', id })
+  const recorrido = parametrosExpediente(abiertos, { tipo: 'historial', id })
+  assert.equal(recorrido.getAll('expediente').length, 1)
+  assert.equal(recorrido.get('busqueda'), 'Daño')
+  assert.equal(parametrosExpediente(recorrido, null).toString(), originales.toString())
+  assert.equal(leerExpediente(new URLSearchParams('expediente=otro&registro='+id)), null)
+  assert.equal(leerExpediente(new URLSearchParams('expediente=prestamo&registro=no-valido')), null)
+  assert.equal(originales.has('expediente'), false)
+})
+
 const source = await readFile(new URL('../src/utils/plazos.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
 const { validarPlazo, valorLima, instanteLima, finMaximo, permiteDomicilio, siguienteInicioReserva, diasSugeridosRetraso, esDiaHabil, configurarCierres, dentroDelHorarioDeRecogida } =
@@ -36,6 +54,24 @@ test('recogida habilitada desde inicio hasta fin sin exigir una hora restante', 
   assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(fin)-1), true)
   assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(fin)), false)
   assert.equal(dentroDelHorarioDeRecogida(null, fin, Date.parse(inicio)), false)
+})
+
+test('presentación legible oculta identificadores y conserva evidencia útil', async () => {
+  const fuente = await readFile(new URL('../src/utils/presentacion.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.ESNext } })
+  const { textoLegible, camposAuditoria, tiempoRetraso } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  const id = 'a604c343-5a7a-4244-9a64-cddd005b7257'
+  assert.equal(textoLegible(`Prestamo ${id}. Estado: DISPONIBLE. Accesorios faltantes: false. Dias sugeridos: 5. Le falta una hoja.`), 'Le falta una hoja.')
+  assert.ok(!textoLegible(`Revisa ${id}.`).includes(id))
+  assert.equal(textoLegible('DaÃ±o en la cubierta'), 'Daño en la cubierta')
+  assert.equal(tiempoRetraso(1505), '1 día(s) 1 h 5 min')
+  const campos = camposAuditoria(`Prestamo=PrestamoId[value=${id}]; usuario=${id}; Estado=ANULADA; dias=0; multa=0; pagada=false; observaciones=Se corrigió el daño`)
+  assert.deepEqual(campos.map((c) => c.etiqueta), ['Estado','Días','Multa (S/)','Pago confirmado','Observaciones'])
+  assert.equal(campos[0].valor, 'Sin efecto')
+  assert.ok(!JSON.stringify(campos).includes(id))
+  const estructurados = camposAuditoria(JSON.stringify({ estado: 'ANULADA', dias: 0, observaciones: 'Se corrigió; estado=ACTIVA' }))
+  assert.equal(estructurados.length, 3)
+  assert.equal(estructurados[2].valor, 'Se corrigió; estado=ACTIVA')
 })
 
 test('campus siempre mismo día entre 07 y 20, de una a trece horas', () => {
@@ -84,7 +120,8 @@ test('menú sintetizado conserva permisos y separa la actividad personal', async
   assert.ok(admin.includes('historial') && admin.includes('reservas') && admin.includes('actividad'))
   assert.ok(!admin.includes('prestamos')) // El permiso administrativo no concede ventanilla.
   assert.ok(!puedeVerPersonas(['GESTIONAR_SANCIONES']))
-  assert.ok(!opcionesNavegacion(['GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
+  assert.ok(opcionesNavegacion(['GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
+  assert.ok(!opcionesNavegacion(['ADMINISTRAR_SISTEMA'], true, false).includes('calendario'))
   assert.ok(!admin.includes('sanciones'))
   assert.ok(opcionesNavegacion(['ADMINISTRAR_SISTEMA','GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
   assert.ok(opcionesNavegacion(['REGISTRAR_DEVOLUCION'], true, false).includes('prestamos'))

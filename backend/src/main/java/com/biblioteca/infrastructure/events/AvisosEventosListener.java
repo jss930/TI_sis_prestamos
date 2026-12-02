@@ -18,8 +18,8 @@ public class AvisosEventosListener {
     @EventListener
     public void recibir(DomainEvent e) {
         if (e instanceof UsuarioProvisionalRegistradoEvent v) {
-            avisos.personal(v.usuarioId(), "registro:"+v.usuarioId().value(), "CUENTA", "Tu cuenta esta pendiente de validacion.", "/mi-cuenta");
-            avisos.administracion("revision:"+v.usuarioId().value(), "CUENTA", "Hay una nueva cuenta pendiente de revision.", "/personas");
+            avisos.personal(v.usuarioId(), "registro:"+v.usuarioId().value(), "CUENTA", "Tu cuenta está pendiente de validación.", "/mi-cuenta");
+            avisos.administracion("revision:"+v.usuarioId().value(), "CUENTA", "Hay una nueva cuenta pendiente de revisión.", "/personas");
         } else if (e instanceof UsuarioValidadoEvent v) {
             avisos.personal(v.usuarioId(), "validacion:"+v.usuarioId().value(), "CUENTA", "Tu cuenta fue validada. Ya puedes reservar.", "/mi-cuenta");
         } else if (e instanceof UsuarioSuspendidoEvent v) {
@@ -27,10 +27,10 @@ public class AvisosEventosListener {
         } else if (e instanceof UsuarioReactivadoEvent v) {
             avisos.personal(v.usuarioId(), "reactivacion:"+v.usuarioId().value()+":"+v.occurredOn(), "CUENTA", "Tu cuenta fue reactivada.", "/mi-cuenta");
         } else if (e instanceof PermisoOtorgadoEvent v) {
-            avisos.personal(v.usuarioId(), "permiso:"+v.usuarioId().value()+":"+v.occurredOn(), "CUENTA", "Se actualizaron tus permisos de operacion.", "/mi-cuenta");
+            avisos.personal(v.usuarioId(), "permiso:"+v.usuarioId().value()+":"+v.occurredOn(), "CUENTA", "Se actualizaron tus permisos de operación.", "/mi-cuenta");
         } else if (e instanceof ReservaSolicitadaEvent v) {
-            reserva(v.reservaId(), "SOLICITADA", "Tu reserva fue recibida y esta pendiente de aprobacion.");
-            avisos.administracion("reserva-pendiente:"+v.reservaId().value(), "RESERVA", "Hay una reserva pendiente de decision.", "/reservas");
+            reserva(v.reservaId(), "SOLICITADA", "Tu reserva fue recibida y está pendiente de aprobación.");
+            avisos.administracion("reserva-pendiente:"+v.reservaId().value(), "RESERVA", "Hay una reserva pendiente de decisión.", "/reservas");
         } else if (e instanceof ReservaAprobadaEvent v) {
             reserva(v.reservaId(), "APROBADA", "Tu reserva fue aprobada. Recoge el bien en el horario indicado.");
         } else if (e instanceof ReservaDenegadaEvent v) {
@@ -39,13 +39,13 @@ public class AvisosEventosListener {
             reserva(v.reservaId(), "CANCELADA", "Tu reserva fue cancelada.");
             avisos.administracion("cancelacion:"+v.reservaId().value(), "RESERVA", "Una reserva fue cancelada por su titular.", "/reservas");
         } else if (e instanceof ReservaExpiradaEvent v) {
-            reserva(v.reservaId(), "EXPIRADA", "Tu reserva expiro por falta de recogida. No genera sancion.");
+            reserva(v.reservaId(), "EXPIRADA", "Tu reserva expiró por falta de recogida. No genera sanción.");
         } else if (e instanceof ReservaAceptadaEvent v) {
-            reserva(v.reservaId(), "ATENDIDA", "Se registro la entrega de tu reserva.");
+            reserva(v.reservaId(), "ATENDIDA", "Se registró la entrega de tu reserva.");
         } else if (e instanceof PrestamoRegistradoEvent v) {
-            avisos.personal(v.prestatarioId(), "prestamo:"+v.prestamoId().value(), "PRESTAMO", "Tu prestamo fue registrado. Consulta su vencimiento.", "/mi-actividad");
+            avisos.personal(v.prestatarioId(), "prestamo:"+v.prestamoId().value(), "PRESTAMO", "Tu préstamo fue registrado. Consulta su vencimiento.", "/prestamos/"+v.prestamoId().value());
         } else if (e instanceof PrestamoDevueltoEvent v) {
-            avisos.personal(v.prestatarioId(), "devolucion:"+v.prestamoId().value(), "PRESTAMO", "Se registro la devolucion de tu prestamo.", "/mi-actividad?tab=historial");
+            avisos.personal(v.prestatarioId(), "devolucion:"+v.prestamoId().value(), "PRESTAMO", "Se registró la devolución de tu préstamo. Puedes consultar la inspección.", "/prestamos/"+v.prestamoId().value());
         }
     }
     private void reserva(ReservaId id, String estado, String mensaje) {

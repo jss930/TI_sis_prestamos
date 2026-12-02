@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Tabla, { type Columna } from '../components/Tabla'
 import EtiquetaEstado from '../components/EtiquetaEstado'
+import AccesoExpediente from '../components/AccesoExpediente'
 import type { CatalogoItem, Ejemplar, Prestamo } from '../types'
 import { etiquetaLugar, tituloDeEjemplar, fechaHoraLima } from '../utils/format'
 
@@ -13,6 +14,7 @@ export default function MisPrestamos({ prestamos, catalogo, ejemplares }: {
     { clave: 'entrega', titulo: 'ENTREGA', render: (p) => fechaHoraLima(p.fechaHoraEntrega) },
     { clave: 'vence', titulo: 'VENCIMIENTO', render: (p) => fechaHoraLima(p.fechaHoraVencimiento) },
     { clave: 'estado', titulo: 'ESTADO', render: (p) => <EtiquetaEstado estado={p.vencido ? 'VENCIDO' : p.estado} /> },
+    { clave: 'detalle', titulo: 'DETALLE', render: (p) => <AccesoExpediente tipo="historial" id={p.id}>Ver mi préstamo</AccesoExpediente> },
   ]
   return <section className="panel">
     <div className="panel-titulo"><div><h2>Mis préstamos activos</h2><p>{filas.length} pendientes de devolución. Los préstamos no admiten renovación.</p></div>

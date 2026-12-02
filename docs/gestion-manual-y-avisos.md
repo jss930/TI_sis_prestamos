@@ -13,10 +13,12 @@
   (25 horas): un dia. Mas de 25 y hasta 49 horas: dos dias. Se redondea hacia
   arriba el exceso sobre una hora en periodos de 24 horas, con tope sugerido de
   siete dias. El administrador decide los dias finales y la multa.
-- Solo una cuenta validada con AMBOS permisos `ADMINISTRAR_SISTEMA` y
-  `GESTIONAR_SANCIONES` puede registrar, modificar, revocar, confirmar pagos
-  o marcar sanciones cumplidas. El perfil ADMINISTRATIVO no basta.
+- Una cuenta validada con `GESTIONAR_SANCIONES` puede registrar, modificar,
+  revocar, confirmar pagos o marcar sanciones cumplidas. Sirve para biblioteca
+  y administracion; el perfil por si solo no concede el permiso.
 - Multas manuales en soles, con dos decimales, sin tarifa automatica.
+- Suspension y multa son opciones independientes. Una advertencia con cero
+  dias y cero monto queda documentada y no bloquea al prestatario.
 - Una sancion bloquea nuevas reservas y prestamos mientras quede suspension
   vigente o una multa pendiente. Pagar no termina la suspension.
 - Revocar deja dias y multa en cero y elimina el bloqueo de esa sancion.
@@ -25,6 +27,41 @@
   auditoria anterior a esta funcionalidad.
 
 ## Devolucion
+
+La gestion tiene bandejas Activas, Por evaluar, Historial y Todas, con busqueda
+y paginacion SQL de 20 casos. Los detalles, edicion y decisiones se abren en
+un panel lateral accesible (Escape, foco contenido y retorno de foco).
+El enlace al prestamo abre una pagina propia con entrega, devolucion,
+inspeccion y decisiones relacionadas. Los UUID siguen siendo referencias
+internas; no se muestran como nombres, mensajes ni contenido de tablas.
+
+Todas las sanciones pueden corregirse con permiso y justificacion, incluidas
+cumplidas y revocadas. Editar una revocada conserva cero dias/multa. Para volver
+a aplicar medidas hay que confirmar Reactivar explicitamente: fecha inicial
+de hoy, pago pendiente y nuevo registro de auditoria. Nunca se reactiva por
+simplemente editar observaciones. No se permite reactivar sin prestamo e
+inspeccion de origen. El antes/despues se presenta con etiquetas comprensibles,
+responsable, fecha, accion y correlacion interna de la solicitud.
+Los nuevos valores antes/despues se guardan como instantaneas JSON tipadas,
+no como texto concatenado con identificadores. La vista sigue interpretando
+el formato anterior para no perder acceso al historial ya existente.
+
+### Consulta contextual del préstamo
+
+Reportes ya no muestra el bloque general «Consultar trazabilidad del sistema».
+La auditoría se conserva: cada préstamo ofrece un panel lateral con secciones
+Préstamo, Inspección y Recorrido; las decisiones enlazan a su propia auditoría.
+Las tablas de préstamos, devoluciones, reportes y actividad personal comparten
+estos accesos. Se sustituye el contenido del panel, sin acumular ventanas.
+Al cerrar se mantiene la consulta y sus filtros; también se puede abrir la
+página completa del préstamo. Administración puede consultar decisiones de
+los reportes sin permiso de gestión, pero modificarlas sigue requiriendo
+GESTIONAR_SANCIONES.
+
+En la inspeccion, la multa solo aparece al activar Registrar decision y luego
+Aplicar multa. Los accesorios faltantes aparecen para dano o perdida; al
+marcarlos se exige describir que falta. Esa descripcion se conserva junto con
+las observaciones de inspeccion, sin crear una sancion automaticamente.
 
 «Recibir devolucion» muestra inspeccion, retraso y dias sugeridos. El
 administrador autorizado puede marcar «Registrar sancion con la devolucion»,
@@ -76,7 +113,8 @@ sin feriados nacionales peruanos. Jueves y Viernes Santo se calculan cada ano.
 Los feriados fijos vigentes se definen en CalendarioPeru y se deben revisar ante
 cambios legales. Referencia anual: https://www.gob.pe/feriados
 
-El administrador general registra cierres institucionales/locales en Calendario.
+No hay una seccion Calendario en la interfaz. Se mantienen las reglas internas
+de dias habiles y las APIs administrativas de cierres institucionales/locales.
 Los dias no laborables compensables no se consideran feriados automaticamente:
 deben registrarse si la institucion no atiende. No se permite cerrar una fecha
 con reservas pendientes/aprobadas o devoluciones previstas de prestamos activos
@@ -93,7 +131,7 @@ recibir el bien. El servidor vuelve a validar todas las fechas.
 
 Cada cuenta autenticada, incluso provisional, dispone de Avisos en el menu.
 Solo se consultan/marcan los avisos del titular real del token.
-Hay paginas de 20, filtros sobre los registros cargados, contador de no leidos
+Hay paginas de 20, filtros SQL sobre todos los registros del titular, contador de no leidos
 y marcado individual o total.
 
 Se informa de revision/validacion de cuentas, cambios de estado y permisos,
@@ -103,6 +141,10 @@ de toda la comunidad. Un proceso detecta prestamos vencidos cada minuto sin
 repetir el mismo aviso. El contador web se actualiza cada minuto o al marcar.
 No hay chat, correo, SMS ni push. No se reconstruyen avisos anteriores a la
 migracion. Los enlaces siguen sujetos a los permisos actuales.
+V21 transforma la presentacion de los avisos tecnicos antiguos sin alterar
+la evidencia de inspeccion ni la auditoria. Las respuestas HTTP fuerzan UTF-8
+para conservar ñ y tildes. No se muestran cuerpos JSON ni booleanos internos
+en las pantallas de atencion o del prestatario.
 
 ## Catalogo retirado
 

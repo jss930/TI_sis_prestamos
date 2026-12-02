@@ -1,6 +1,6 @@
 export type Pagina =
   | 'avisos'
-  | 'calendario'
+  | 'prestamo-detalle'
   | 'actividad'
   | 'resumen'
   | 'mi-cuenta'
@@ -164,6 +164,11 @@ export interface Sancion {
   observaciones: string | null
   multaPagada: boolean
   prestamo: Historial['prestamos'][number] | null
+  vigente: boolean
+}
+
+export interface BandejaSanciones {
+  registros: Sancion[]; total: number; activas: number; historial: number; incidencias: number; pagina: number
 }
 
 export interface Reserva {
@@ -246,6 +251,7 @@ export interface NuevoUsuarioCuenta extends DatosCuentaPendiente {
 }
 
 export interface DatosBiblioteca {
+  totalSancionesActivas?: number
   catalogo: CatalogoItem[]
   usuarios: Usuario[]
   ejemplares: Ejemplar[]
@@ -271,6 +277,8 @@ export interface DatosSancion {
 export interface CambioSancion {
   id: string; operadorId: string; accion: string; motivo: string
   anterior: string; posterior: string; fecha: string
+  responsable: string
+  correlacion: string | null
 }
 export interface Incidencia {
   prestamoId: string; usuarioId: string; persona: string; detalle: string; diasSugeridos: number

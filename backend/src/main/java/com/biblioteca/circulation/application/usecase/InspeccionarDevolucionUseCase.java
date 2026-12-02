@@ -51,9 +51,15 @@ public class InspeccionarDevolucionUseCase {
         int dias = com.biblioteca.penalties.domain.policy.SugerenciaRetraso.dias(prestamo.fechaHoraVencimiento(), clock.instant());
         if (incidencias != null && (dias > 0 || estadoFisico != EstadoFisico.DISPONIBLE || accesoriosFaltantes)) {
             String detalle = observaciones == null ? "" : observaciones;
-            incidencias.registrar(prestamoId, operadorId, "Prestamo " + prestamoId.value()
-                    + ". Estado: " + estadoFisico + ". Accesorios faltantes: " + accesoriosFaltantes
-                    + ". Dias sugeridos: " + dias + ". " + detalle.substring(0, Math.min(500, detalle.length())));
+            String estado = switch (estadoFisico) {
+                case DANADO -> "Bien devuelto con daños";
+                case PERDIDO -> "Pérdida del bien";
+                default -> "Bien recibido en buen estado";
+            };
+            incidencias.registrar(prestamoId, operadorId, estado
+                    + (accesoriosFaltantes ? ". Se reportaron accesorios faltantes" : "")
+                    + (dias > 0 ? ". Devolución fuera de plazo" : "")
+                    + ". " + detalle.substring(0, Math.min(500, detalle.length())));
         }
         return inspeccion;
     }

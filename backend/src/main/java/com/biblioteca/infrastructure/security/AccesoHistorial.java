@@ -24,7 +24,7 @@ public class AccesoHistorial {
     }
 
     public boolean puedeVerPrestamos(Usuario actor) {
-        return actor.puedeAdministrarSistema() || actor.puedeOperarVentanilla() || actor.puedeRegistrarDevolucion();
+        return actor.puedeAdministrarSistema() || actor.puedeOperarVentanilla() || actor.puedeRegistrarDevolucion() || actor.puedeGestionarSanciones();
     }
 
     public void exigirPropietarioOPersonal(Usuario actor, UsuarioId propietario) {

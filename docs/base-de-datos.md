@@ -85,7 +85,7 @@ La base comprueba que el fin de una reserva sea posterior al inicio. El dominio 
 
 ## 5. Migraciones Flyway
 
-Flyway aplica los archivos `V1` a `V20` en orden y registra cada versión en `flyway_schema_history`.
+Flyway aplica los archivos `V1` a `V21` en orden y registra cada versión en `flyway_schema_history`.
 
 `V16` agrega el control transaccional `cargas_demo` para la colección ampliada
 opcional y un índice por fecha de entrega/id para los reportes paginados.
@@ -97,6 +97,8 @@ días/multa de sanciones anuladas en cero. Guarda una instantánea previa en
 `sancion_revocacion_legado`, sin inventar responsables para registros antiguos.
 `V20` agrega `auditoria`: operaciones HTTP de escritura y eventos de dominio,
 con correlación, actor, resultado y fecha. Solo administración puede consultarla.
+`V21` enlaza cambios de sanciones con su operación, agrega orden estable a la
+auditoría, mejora los avisos antiguos y el índice de consulta de devoluciones.
 Ver [reglas vigentes](gestion-manual-y-avisos.md) antes de migrar Supabase.
 
 Regla práctica:

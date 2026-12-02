@@ -96,9 +96,13 @@ docker compose --profile local up -d
 - equipos: alumno solo campus; otros bienes: siempre solo campus;
 - no ofrecer renovación; conservar únicamente datos históricos;
 - entregas y vencimientos: lunes a viernes sin feriados nacionales ni cierres;
-- sanciones: solo administrador general con GESTIONAR_SANCIONES;
+- sanciones: cuentas validadas con GESTIONAR_SANCIONES (biblioteca o administracion); no requiere ADMINISTRAR_SISTEMA;
 - multas y sanciones manuales; retraso superior a una hora solo sugiere días;
 - sanciones nuevas requieren prestamo devuelto e inspeccion; revocar deja dias y multa en cero, conservando auditoria;
+- editar sanciones cumplidas o revocadas no las reactiva; reactivacion explicita y justificada, con prestamo inspeccionado;
+- advertencias con cero dias y cero multa no bloquean; multa y suspension opcionales e independientes;
+- bandejas de sanciones, incidencias y avisos paginadas y filtradas en servidor; detalle lateral con enlaces al prestamo;
+- calendario sin seccion web; conserva validaciones internas de jornada, feriados y cierres;
 - auditoria de escrituras API y eventos de negocio, consulta exclusiva de administracion;
 - recoger tarde una reserva nunca genera sanción;
 - avisos persistentes y privados por destinatario;

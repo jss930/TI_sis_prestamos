@@ -46,8 +46,8 @@ export default function Resumen({ datos, irA, permisos }: Props) {
     },
     {
       titulo: 'Sanciones activas',
-      valor: sancionesActivas.length,
-      detalle: sancionesActivas.length ? 'requieren revisión' : 'Sin restricciones',
+      valor: datos.totalSancionesActivas ?? sancionesActivas.length,
+      detalle: (datos.totalSancionesActivas ?? sancionesActivas.length) ? 'requieren revisión' : 'Sin restricciones',
       icono: '!',
       destino: permisos.includes('GESTIONAR_SANCIONES') ? 'sanciones' : undefined,
     },

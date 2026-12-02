@@ -1,3 +1,4 @@
+import { textoLegible } from '../utils/presentacion'
 import type {
   DatosCuentaPendiente,
   NuevaInspeccionDevolucion,
@@ -88,8 +89,8 @@ export class ApiError extends Error {
 }
 
 export function mensajeDeError(error: unknown): string {
-  if (error instanceof ApiError) return `${error.message}${error.operacionId ? ` Referencia: ${error.operacionId}` : ''}`
-  if (error instanceof Error) return error.message
+  if (error instanceof ApiError) return textoLegible(error.message, 'No se pudo completar la operación.')
+  if (error instanceof Error) return textoLegible(error.message, 'No se pudo completar la operación.')
   return 'No se pudo completar la solicitud.'
 }
 
@@ -139,9 +140,23 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  getAuditoria: (pagina = 0, referencia = '') => solicitar<import('../types').RegistroAuditoria[]>(`/auditoria?pagina=${pagina}&referencia=${encodeURIComponent(referencia)}`),
+  getBandejaSanciones: (vista = 'ACTIVAS', pagina = 0, busqueda = '', usuarioId?: string, prestamoId?: string) => {
+    const p = new URLSearchParams({ vista, pagina: String(pagina), busqueda })
+    if (usuarioId) p.set('usuarioId', usuarioId)
+    if (prestamoId) p.set('prestamoId', prestamoId)
+    return solicitar<import('../types').BandejaSanciones>(`/sanciones/bandeja?${p}`)
+  },
+  getSancion: (id: string) => solicitar<Sancion>(`/sanciones/${id}`),
+  getIncidencia: (id: string) => solicitar<Incidencia>(`/sanciones/incidencias/${id}`),
+  getBandejaIncidencias: (pagina = 0, busqueda = '', usuarioId?: string) => {
+    const p = new URLSearchParams({ pagina: String(pagina), busqueda })
+    if (usuarioId) p.set('usuarioId', usuarioId)
+    return solicitar<{ registros: Incidencia[]; total: number; pagina: number }>(`/sanciones/incidencias/bandeja?${p}`)
+  },
+  getDetallePrestamo: (id: string) => solicitar<import('../types').Historial['prestamos'][number]>(`/prestamos/${id}/detalle`),
+  getAuditoria: (pagina = 0, referencia = '', tipo = '') => solicitar<import('../types').RegistroAuditoria[]>(`/auditoria?pagina=${pagina}&referencia=${encodeURIComponent(referencia)}&tipo=${tipo}`),
   getDevoluciones: (pagina = 0) => solicitar<import('../types').Historial['prestamos']>(`/prestamos/devoluciones?pagina=${pagina}`),
-  getAvisos: (pagina = 0) => solicitar<{ avisos: Aviso[]; noLeidos: number }>(`/avisos?pagina=${pagina}`),
+  getAvisos: (pagina = 0, categoria = '', soloNoLeidos = false) => solicitar<{ avisos: Aviso[]; noLeidos: number; total: number }>(`/avisos?pagina=${pagina}&categoria=${categoria}&soloNoLeidos=${soloNoLeidos}`),
   leerAviso: (id: string) => solicitar<void>(`/avisos/${id}/leer`, { method: 'POST' }),
   leerTodosAvisos: () => solicitar<void>('/avisos/leer-todos', { method: 'POST' }),
   getCalendario: (anio: number) => solicitar<Calendario>(`/calendario?anio=${anio}`),
@@ -151,7 +166,7 @@ export const api = {
   descartarIncidencia: (id: string, motivo: string) => solicitar<void>(`/sanciones/incidencias/${id}/descartar`, { method: 'POST', body: JSON.stringify({ motivo }) }),
   crearSancion: (s: DatosSancion & { usuarioId: string; prestamoId?: string }) =>
     solicitar<Sancion>('/sanciones', { method: 'POST', body: JSON.stringify(s) }),
-  modificarSancion: (id: string, s: DatosSancion & { justificacion: string }) =>
+  modificarSancion: (id: string, s: DatosSancion & { justificacion: string; reactivar?: boolean }) =>
     solicitar<Sancion>(`/sanciones/${id}`, { method: 'PATCH', body: JSON.stringify(s) }),
   accionSancion: (id: string, accion: 'revocar' | 'pago' | 'cumplir', motivo: string) =>
     solicitar<Sancion>(`/sanciones/${id}/${accion}`, { method: 'POST', body: JSON.stringify({ motivo }) }),
