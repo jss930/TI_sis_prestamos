@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sistema de gestión de préstamos institucionales" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (() => {
+        let preferencia
+        try { preferencia = localStorage.getItem('biblioteca_tema') } catch {}
+        const oscuro = preferencia === 'oscuro' || (preferencia !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro'
+        document.documentElement.style.colorScheme = oscuro ? 'dark' : 'light'
+      })()
+    </script>
     <title>Préstamos UNSA</title>
   </head>
   <body>

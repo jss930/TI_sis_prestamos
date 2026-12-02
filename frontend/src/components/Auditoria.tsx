@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, mensajeDeError } from '../services/api'
 import type { RegistroAuditoria, Usuario } from '../types'
 import { fechaHoraLima } from '../utils/format'
+import EstadoCarga from './EstadoCarga'
 
 function descripcion(r: RegistroAuditoria) {
   const eventos: Record<string,string> = { PrestamoRegistradoEvent:'Préstamo registrado', PrestamoDevueltoEvent:'Devolución registrada',
@@ -56,7 +57,7 @@ export default function Auditoria({ usuarios }: { usuarios: Usuario[] }) {
       <button className="boton secundario" disabled={cargando}>Buscar</button>
     </form>
     {error && <p role="alert">{error}</p>}{aviso && <p role="status">{aviso}</p>}
-    {cargando ? <p role="status">Consultando auditoría…</p> : <ol className="linea-tiempo">{filas.map((r) => {
+    {cargando ? <EstadoCarga mensaje="Consultando auditoría…" /> : <ol className="linea-tiempo">{filas.map((r) => {
       const enlace=enlaceRelacionado(r)
       return <li key={r.id}><strong>{descripcion(r)}</strong><small>{fechaHoraLima(r.fecha)} · {usuarios.find((u) => u.id === r.operadorId)?.nombreCompleto ?? (r.operadorId ? 'Cuenta registrada' : 'Proceso interno o acceso sin identificar')}</small>
         <p><span className={`estado-caso ${r.resultado && r.resultado >= 400 ? 'pendiente' : 'resuelto'}`}>{r.tipo === 'EVENTO' ? 'Hecho de negocio' : r.resultado && r.resultado >= 400 ? 'No completada' : 'Completada'}</span></p>

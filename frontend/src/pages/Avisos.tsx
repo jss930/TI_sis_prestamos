@@ -5,6 +5,7 @@ import type { Aviso } from '../types'
 import { fechaHoraLima } from '../utils/format'
 import { textoLegible } from '../utils/presentacion'
 import Icono from '../components/Icono'
+import EstadoCarga from '../components/EstadoCarga'
 
 export default function Avisos({ actualizarContador }: { actualizarContador: () => void }) {
   const navegar = useNavigate()
@@ -45,6 +46,7 @@ export default function Avisos({ actualizarContador }: { actualizarContador: () 
       <option value="CUENTA">Mi cuenta</option><option value="RESERVA">Reservas</option><option value="PRESTAMO">Préstamos y devoluciones</option><option value="SANCION">Sanciones y decisiones</option></select></label>
       <label className="opcion-permiso"><input type="checkbox" checked={soloNoLeidos} onChange={(e) => { setSoloNoLeidos(e.target.checked); setPagina(0) }} /> Solo no leídos</label></div>
     {error && <p className="aviso error-aviso" role="alert">{error}</p>}
+    {ocupado && !avisos.length && <EstadoCarga mensaje="Consultando avisos…" />}
     {avisos.map((a) => <article key={a.id} className={`aviso-tarjeta${a.leido ? ' leido' : ''}`}>
       <div className="caso-icono"><Icono nombre={a.categoria === 'SANCION' ? 'sanciones' : a.categoria === 'RESERVA' ? 'reservas' : a.categoria === 'CUENTA' ? 'personas' : 'prestamos'} /></div><div className="aviso-contenido">
       <strong>{!a.leido && <span className="estado-caso pendiente">Nuevo</span>} {({ CUENTA:'Cuenta', RESERVA:'Reserva', PRESTAMO:'Préstamo', SANCION:'Decisión de biblioteca' } as Record<string,string>)[a.categoria]}<small>{fechaHoraLima(a.fecha)}</small></strong><p>{textoLegible(a.mensaje,'Hay una actualización en tu expediente. Consulta el detalle.')}</p>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { NuevoUsuarioCuenta, Sesion } from '../types'
 import { api, mensajeDeError } from '../services/api'
+import SelectorTema from '../components/SelectorTema'
 
 interface Props {
   alIngresar: (sesion: Sesion) => void
@@ -66,7 +67,9 @@ export default function Login({ alIngresar }: Props) {
   return (
     <main className="login">
       <section className="login-mensaje">
-        <div className="sello">B</div>
+        <div className="sello-escuela">
+          <img className="logo-escuela" src={`${import.meta.env.BASE_URL}logo-escuela.png`} alt="Escuela Profesional de Ciencia de la Computación · UNSA" width="1600" height="1543" />
+        </div>
         <p className="sobrelinea">UNIVERSIDAD NACIONAL DE SAN AGUSTÍN</p>
         <p className="sobrelinea">ESCUELA PROFESIONAL DE CIENCIA DE LA COMPUTACIÓN</p>
         <h1>
@@ -82,6 +85,7 @@ export default function Login({ alIngresar }: Props) {
         </div>
       </section>
       <section className="login-panel">
+        <div className="login-tema"><SelectorTema /></div>
         <form onSubmit={modoRegistro ? registrar : enviar}>
           <p className="sobrelinea">PORTAL INSTITUCIONAL</p>
           <h2>{modoRegistro ? 'Crear cuenta' : 'Bienvenido'}</h2>

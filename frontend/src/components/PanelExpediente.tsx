@@ -6,6 +6,7 @@ import type { CambioSancion, Historial, Sancion } from '../types'
 import { dinero, etiquetaMotivo, fechaCorta } from '../utils/format'
 import { textoLegible } from '../utils/presentacion'
 import PanelLateral from './PanelLateral'
+import EstadoCarga from './EstadoCarga'
 import DetallePrestamo from './DetallePrestamo'
 import ResultadoInspeccion from './ResultadoInspeccion'
 import RecorridoPrestamo from './RecorridoPrestamo'
@@ -48,7 +49,7 @@ export default function PanelExpediente({ puedeGestionar }: { puedeGestionar: bo
   const { prestamo: p, sancion: s } = contenido
   const titulos = { prestamo: 'Detalle del préstamo', inspeccion: 'Detalle de inspección', historial: 'Historial del préstamo', sancion: 'Decisión y auditoría' }
   return <PanelLateral titulo={titulos[actual.tipo]} cerrar={cerrar}>
-    {cargando ? <p role="status">Consultando expediente…</p> : error ? <div role="alert" className="aviso error-aviso">{error}
+    {cargando ? <EstadoCarga mensaje="Consultando expediente…" tipo="detalle" /> : error ? <div role="alert" className="aviso error-aviso">{error}
       <button className="boton secundario" onClick={() => setRevision(revision+1)}>Reintentar</button></div> : <>
       <div className="contexto-expediente"><span className="caso-icono"><Icono nombre={s ? 'sanciones' : 'prestamos'} /></span><div>
         <strong>{p?.titulo ?? 'Registro histórico de sanción'}</strong><small>{p ? `${p.barcode} · ${p.prestatario}` : 'Sin préstamo de origen vinculado'}</small>

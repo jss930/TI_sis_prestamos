@@ -93,13 +93,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 button:disabled { cursor: not-allowed; opacity: .6; }
 
-/* Soft UI azul/verde: profundidad suave sin sacrificar contraste. */
+/* Paleta institucional: azul del logo, verde lima y grises neutros. */
 :root {
-  --azul-900:#0b1f33; --azul-700:#1d4ed8; --azul-600:#2563eb; --azul-100:#dbeafe;
-  --verde-700:#047857; --verde-600:#059669; --verde-500:#10b981; --verde-100:#d1fae5;
-  --lienzo:#eef3f8; --superficie:#f8fbfd; --hundido:#e7edf4;
-  --texto:#102033; --texto-2:#526477; --borde:#dce5ee;
-  --marca:linear-gradient(135deg,#2563eb 0%,#2476d8 72%,#159a83 100%);
+  --azul-logo:#063e80; --lima-logo:#a4e000; --gris-logo:#909090;
+  --azul-900:#06294f; --azul-700:var(--azul-logo); --azul-600:#125298; --azul-100:#e3eefc;
+  --verde-700:#496500; --verde-600:#628700; --verde-500:var(--lima-logo); --verde-100:#eff8d6;
+  --verde:var(--azul-logo); --primario:var(--azul-logo);
+  --lienzo:#f1f6fe; --superficie:#fbfdff; --hundido:#e7effa;
+  --texto:#102b4d; --texto-2:#405f86; --muted:var(--texto-2); --borde:#d6e3f4;
+  --marca:linear-gradient(135deg,var(--azul-logo) 0%,#125298 100%);
   --sombra-suave:8px 8px 22px rgba(30,55,80,.09),-7px -7px 20px rgba(255,255,255,.9);
   --sombra-alta:16px 18px 42px rgba(30,55,80,.11),-12px -12px 32px rgba(255,255,255,.88);
   --sombra-hundida:inset 3px 3px 8px rgba(30,55,80,.08),inset -3px -3px 8px #fff;
@@ -355,4 +357,366 @@ html[data-menu=compacto] .aplicacion { grid-template-columns: 88px minmax(0,1fr)
   body, .aplicacion { background: white !important; }
   .reporte-imprimible td { vertical-align: top; }
   .reporte-imprimible h2, .reporte-imprimible h3 { break-after: avoid; }
+}
+
+/* Marca completa en el panel abierto y simbolo sobre fondo claro al contraer. */
+.barra-lateral .cabecera-navegacion .marca-escuela {
+  display:flex;
+  justify-content:center;
+  padding:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.logo-escuela { display:block; width:100%; height:100%; object-fit:contain; }
+.marca-escuela .logo-escuela { width:100%; max-width:190px; height:auto; }
+.barra-lateral .cabecera-navegacion { align-items:center; gap:8px; padding-bottom:20px; margin-bottom:20px; border-bottom:1px solid #ffffff26; }
+.barra-lateral .alternar-menu { margin-top:0; display:grid; place-items:center; }
+.barra-lateral.comprimida .cabecera-navegacion { align-items:center; }
+.barra-lateral.comprimida .cabecera-navegacion .marca-escuela { flex:none; width:60px; padding:7px; border-radius:12px; background:#f7f7f7; box-shadow:0 6px 18px #00172e26; }
+.barra-lateral.comprimida .marca-escuela .logo-escuela { height:46px; }
+.barra-lateral.comprimida .alternar-menu { margin-top:0; }
+.sello-escuela { width:112px; padding:12px; margin-bottom:32px; background:#f7f7f7; border:1px solid #ffffff80; border-radius:18px; box-shadow:0 6px 18px #00172e26; }
+.sello-escuela .logo-escuela { height:auto; }
+@media(max-width:900px) {
+  .barra-lateral .cabecera-navegacion { flex-direction:row; align-items:center; }
+  .barra-lateral .cabecera-navegacion .marca-escuela { flex:0 1 170px; padding:0; }
+  .marca-escuela .logo-escuela { max-height:96px; }
+  .barra-lateral .alternar-menu { margin-top:0; }
+}
+
+/* El grupo Atencion y sus opciones comparten el eje del resto del menu. */
+.barra-lateral nav button { width:100%; }
+.barra-lateral nav button .nav-icono { align-items:center; justify-content:center; height:24px; }
+.barra-lateral nav button .nav-icono svg { display:block; flex-shrink:0; }
+.barra-lateral .nav-submenu:not([hidden]) { margin:8px 0 0; padding:0; border:0; }
+.barra-lateral .nav-grupo { min-width:0; }
+.barra-lateral .nav-texto { font-size:13px; line-height:1.5; }
+.barra-lateral .acceso-cuenta { border-radius:14px; }
+@media(min-width:901px) {
+  .barra-lateral nav { display:grid; grid-template-columns:minmax(0,1fr); }
+  .barra-lateral nav button { justify-content:flex-start; gap:12px; }
+  .barra-lateral nav button .nav-texto { white-space:normal; text-align:left; }
+  .barra-lateral.comprimida nav button,
+  .barra-lateral.comprimida .cerrar { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:12px 0; gap:0; }
+  .barra-lateral.comprimida .nav-submenu:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); margin:8px 0 0; }
+  .barra-lateral.comprimida .acceso-cuenta { justify-content:center; width:100%; padding:18px 0 12px; gap:0; }
+  .barra-lateral.comprimida nav button.activo:after { right:6px; }
+}
+@media(max-width:900px) {
+  .barra-lateral nav button { width:auto; }
+  .barra-lateral.comprimida nav button { width:48px; padding:12px 0; gap:0; justify-content:center; }
+  .barra-lateral.comprimida .cabecera-navegacion { flex-direction:row; }
+}
+
+/* Solo colores: se conservan la distribucion, tipografia e interacciones. */
+@media screen {
+  .aplicacion{background:radial-gradient(ellipse at 95% 0,#cddff6 0,transparent 38%),linear-gradient(120deg,#f8fbff,var(--lienzo))}
+  .barra-lateral{background:linear-gradient(165deg,#052b50,#032344);color:#fff;border-color:#173e64;box-shadow:8px 0 28px #06294f14}
+  .barra-lateral .marca strong{color:#fff}
+  .barra-lateral .marca small{color:var(--lima-logo)}
+  .barra-lateral .usuario-mini small{color:#c8daed}
+  .nav-etiqueta{color:#e4edf8}
+  .marca-icono{background:var(--lima-logo);color:var(--azul-900);border-color:#b0e538}
+  .marca-icono:after{background:#fff;border-color:#052b50}
+  .barra-lateral nav button.activo:after{background:#fff}
+  .barra-lateral nav button,.barra-lateral .cerrar,.barra-lateral .alternar-menu{color:#f4f8ff}
+  .barra-lateral nav button.activo{background:linear-gradient(110deg,#4b7e0b,#608f0c);color:#fff;border-color:#739c22;box-shadow:0 5px 14px #001a3333}
+  .barra-lateral nav button:hover:not(.activo),.barra-lateral .cerrar:hover,.barra-lateral .alternar-menu:hover{background:#ffffff14;color:#fff;border-color:#ffffff20}
+  .barra-lateral .usuario-mini,.nav-submenu:not([hidden]){border-color:#ffffff26}
+  .barra-lateral .avatar{background:var(--lima-logo);color:var(--azul-900);border-color:#b0e538}
+  .barra-lateral .nav-contador{background:var(--lima-logo);color:var(--azul-900)}
+  .barra-lateral .acceso-cuenta:hover,.barra-lateral .acceso-cuenta.cuenta-activa{background:#ffffff10}
+  .panel,.item,.tarjeta{background:linear-gradient(145deg,#fff,#f5f9ff);border-color:#e0eafa;box-shadow:0 7px 20px #063e800c}
+  .tarjeta{background:linear-gradient(160deg,#fff 0%,#f0f6ff 86%,#a8cef3 86%,#8fbfec 100%)}
+  .tarjeta:nth-child(even){background:linear-gradient(160deg,#fff 0%,#f5f9ee 86%,#b8e57a 86%,#a4d85e 100%)}
+  .tarjeta:before,.tarjeta:nth-child(3):before{background:#b5d5f6}
+  .tarjeta:nth-child(2):before,.tarjeta:nth-child(4):before{background:#b8df7c}
+  .tarjeta b{background:#d9eaff;color:var(--azul-logo)}
+  .tarjeta:nth-child(even) b{background:#e5f2d6;color:#608f0c}
+  .tarjeta span,.tarjeta small,.encabezado .sobrelinea,.fecha,.celda-principal small,.texto-suave,.item-meta,.item-descripcion,.form-ejemplar small,.persona-identidad small{color:var(--texto-2)}
+  .fecha{border-color:var(--borde)}
+  .boton.secundario,.secundario{background:#fff;border-color:#7eb927;color:var(--azul-900)}
+  .secundario:hover:not(:disabled){background:var(--verde-100);border-color:#608f0c}
+  .enlace,.permisos-avanzados summary,.persona-historial summary{color:var(--azul-logo)}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tarjeta.navegable:focus-visible,.fila-seleccionable:focus-visible{outline-color:var(--azul-logo)}
+  .login input,.login select,.formulario input:not([type=checkbox]):not([type=radio]),.formulario select,.formulario textarea,.buscador,.filtros-compactos input,.filtros-compactos select{background:var(--superficie);border-color:var(--borde);color:var(--texto)}
+  .login input:focus,.login select:focus,.formulario input:focus,.formulario select:focus,.formulario textarea:focus,.buscador:focus,.filtros-compactos input:focus,.filtros-compactos select:focus{background:#fff;border-color:var(--azul-logo);box-shadow:0 0 0 4px #063e801a}
+  .formulario label,.login label,.campo-informativo>span,.personas-buscador{color:var(--texto)}
+  .opcion-permiso input,.login .mostrar-clave input[type=checkbox],input[type=checkbox],input[type=radio]{accent-color:var(--azul-logo)}
+  .filtros button{color:var(--texto-2)}
+  .filtros button:hover{background:var(--azul-100)}
+  .filtros button.activo{color:#fff}
+  .item-imagen,.item-imagen.libro,.item-imagen.equipo,.item-imagen.otro,.item-imagen.libro img{background:var(--hundido)}
+  .item:hover,.tarjeta.navegable:hover{border-color:var(--gris-logo)}
+  .chip,.correcto,.correcto-aviso,.estado-caso.resuelto{background:var(--verde-100);color:var(--verde-700)}
+  .correcto-aviso{border-left-color:var(--lima-logo)}
+  .status-dot:before{background:var(--gris-logo)}
+  .status-dot.ok:before{box-shadow:0 0 0 4px #a4e00026}
+  .etiqueta.neutro,.estado-caso{background:var(--hundido);color:var(--texto-2)}
+  .cargando{color:var(--texto-2);border-color:var(--borde)}
+  .cargando:before{border-color:var(--hundido);border-top-color:var(--azul-logo)}
+  .tabla-contenedor,.segmentos,.resumen-filtros{background:var(--hundido)}
+  .tabla-contenedor table,.combobox-resultados{background:var(--superficie)}
+  th{background:linear-gradient(110deg,#e5effc,#d9e8fa);color:var(--azul-900)}
+  td{border-bottom-color:var(--borde)}
+  tbody tr:hover,.fila-seleccionable:hover,.fila-caso:hover{background:var(--azul-100)}
+  .segmentos button,.resumen-filtros button{color:var(--texto-2)}
+  .segmentos button[aria-pressed=true],.resumen-filtros button.activo{background:var(--azul-logo);color:#fff}
+  .stepper:before,.stepper li:before{background:var(--hundido)}
+  .stepper li{color:var(--texto-2)}
+  .stepper li.activo{color:var(--azul-logo)}
+  .stepper li.activo:before{background:var(--marca)}
+  .context-card,.seleccion-card,.resumen-confirmacion div,.resumen-datos div,.codigo-bloque,.persona-registro,.persona-accesos,.opciones-consecuencia label,.decision-devolucion,.reserva-item-detalle,.resumen-medidas>div,.inspeccion-resumen,.comparacion-cambios section{background:#edf4fd;border-color:var(--borde)}
+  .nota-informativa{background:var(--azul-100);color:var(--azul-900)!important;border-color:#cbd9e9}
+  .gestion-hero{background:linear-gradient(110deg,#e7eef7e0,#eff8d6b3)}
+  .gestion-hero p,.resumen-casos span,.aviso-contenido small,.fila-caso small,.panel-lateral p,.panel-lateral-cabecera .sobrelinea,.datos-expediente dt,.resumen-medidas span,.contexto-expediente small,.pie-expediente p,.ficha-prestamo h3 small,.inspeccion-resumen small,.linea-tiempo small,.comparacion-cambios dt,.reserva-item-detalle dt{color:var(--texto-2)}
+  .resumen-casos>button,.fila-caso,.aviso-contenido>strong,.datos-expediente dd,.resumen-medidas strong,.reserva-item-detalle dd{color:var(--azul-900)}
+  .resumen-casos svg,.caso-icono,.boton-icono{background:var(--azul-100);color:var(--azul-logo);border-color:var(--borde)}
+  .boton-icono:hover{background:var(--verde-100)}
+  .aviso-tarjeta{background:#e7eef7b8;border-color:var(--borde)}
+  .aviso-tarjeta.leido{background:#ffffff80;border-color:var(--borde)}
+  .fila-caso,.decision-expandida,.bloque-expediente,.resumen-medidas>div,.pie-expediente,.permisos-avanzados,.permisos-avanzados-lista li,.persona-historial,.permisos-grid label{border-color:var(--borde)}
+  .panel-lateral{background:#f5f9fff5}
+  .panel-lateral-cabecera{background:#fbfdfff2;border-color:var(--borde)}
+  .linea-tiempo>li{border-color:var(--borde)}
+  .linea-tiempo>li::before{background:var(--azul-logo);border-color:var(--verde-100)}
+  .linea-tiempo summary{color:var(--azul-logo)}
+  .login,.login-panel{background:var(--superficie)}
+  .login-mensaje{background:radial-gradient(ellipse at 0 100%,#125298 0,transparent 60%),var(--azul-logo)}
+  .login-mensaje:after{border-color:#a4e00033;box-shadow:0 0 0 55px #a4e0000d,0 0 0 110px #a4e00008}
+  .sello{background:var(--lima-logo);color:var(--azul-logo)}
+  .login-mensaje em{color:var(--lima-logo)}
+  .login-mensaje .sobrelinea,.login-mensaje>p:not(.sobrelinea),.beneficios{color:#e1e9f3}
+  .login-panel .sobrelinea,.login-panel form>p:not(.sobrelinea),.login form>small{color:var(--texto-2)}
+}
+
+/* Esquemas de carga: mantienen la estructura sin simular datos reales. */
+.estado-carga { margin-bottom:24px; }
+.estado-carga-mensaje { margin:0 0 14px; font-size:13px; color:var(--texto-2); }
+.estado-carga-esquema { display:grid; gap:24px; }
+.carga-tarjetas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }
+.estado-carga-catalogo .carga-tarjetas { grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); }
+.carga-tarjeta,.carga-listado { display:grid; gap:16px; padding:24px; border:1px solid var(--borde); border-radius:20px; background:var(--superficie); }
+.carga-bloque { display:block; min-width:0; border-radius:7px; background:linear-gradient(100deg,#e1eaf5 20%,#f3f7fc 45%,#e1eaf5 70%); background-size:250% 100%; }
+.carga-titulo { width:65%; height:16px; }
+.carga-cifra { width:48px; height:40px; }
+.carga-linea { width:100%; height:14px; }
+.carga-corta { width:55%; height:12px; }
+.carga-imagen { height:170px; }
+.carga-fila { display:grid; grid-template-columns:2fr 2fr 1fr; align-items:center; gap:20px; min-height:42px; border-top:1px solid var(--borde); padding-top:16px; }
+.estado-carga-detalle .carga-fila { grid-template-columns:1fr 1fr; }
+@media(max-width:1100px) { .carga-tarjetas { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .carga-tarjeta,.carga-listado { padding:16px; }
+  .carga-tarjetas { gap:10px; }
+  .carga-fila { gap:12px; grid-template-columns:2fr 2fr 1fr; }
+  .estado-carga-catalogo .carga-tarjetas { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Movimiento breve y funcional, sin animaciones continuas ni saltos de iconos. */
+@media screen {
+  :root { --movimiento:220ms; --curva:cubic-bezier(.2,.7,.2,1); }
+  @keyframes entrada-pagina { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes entrada-tarjeta { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes brillo-carga { from { background-position:100% 0; } to { background-position:-100% 0; } }
+  .pagina-transicion { min-width:0; animation:entrada-pagina 200ms var(--curva) backwards; }
+  .tarjetas>.tarjeta,.resumen-casos>button { animation:entrada-tarjeta 240ms var(--curva) backwards; }
+  .tarjetas>.tarjeta:nth-child(2),.resumen-casos>button:nth-child(2) { animation-delay:45ms; }
+  .tarjetas>.tarjeta:nth-child(3),.resumen-casos>button:nth-child(3) { animation-delay:90ms; }
+  .tarjetas>.tarjeta:nth-child(4) { animation-delay:135ms; }
+  .carga-bloque { animation:brillo-carga 1600ms ease-in-out infinite; }
+  .aplicacion { transition:grid-template-columns var(--movimiento) var(--curva); }
+  .barra-lateral { min-width:0; transition:padding var(--movimiento) var(--curva); }
+  .barra-lateral .cabecera-navegacion .marca-escuela {
+    display:grid;
+    place-items:center;
+    height:108px;
+    transition:height var(--movimiento) var(--curva),background-color var(--movimiento),border-radius var(--movimiento),padding var(--movimiento);
+  }
+  .marca-escuela .logo-escuela {
+    grid-area:1 / 1;
+    width:100%;
+    height:100%;
+    min-height:0;
+    transition:opacity var(--movimiento) ease,visibility var(--movimiento) ease;
+  }
+  .marca-escuela .logo-compacto { opacity:0; visibility:hidden; }
+  .barra-lateral.comprimida .cabecera-navegacion .marca-escuela { height:60px; }
+  .barra-lateral.comprimida .logo-expandido { opacity:0; visibility:hidden; }
+  .barra-lateral.comprimida .logo-compacto { opacity:1; visibility:visible; }
+  .barra-lateral nav button,.barra-lateral .acceso-cuenta,.barra-lateral .cerrar,.barra-lateral .alternar-menu {
+    transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease,box-shadow 180ms ease,transform 150ms ease;
+  }
+  .barra-lateral .nav-chevron { transition:transform var(--movimiento) var(--curva); transform:rotate(-180deg); }
+  .barra-lateral .nav-chevron svg { display:block; width:16px; height:16px; }
+  .barra-lateral .nav-grupo-titulo[aria-expanded=true] .nav-chevron { transform:rotate(-90deg); }
+  .barra-lateral .nav-submenu {
+    opacity:1;
+    transform:translateY(0);
+    transition:opacity var(--movimiento) ease,transform var(--movimiento) var(--curva),display var(--movimiento) allow-discrete;
+  }
+  .barra-lateral .nav-submenu[hidden] { opacity:0; transform:translateY(-6px); }
+  @starting-style {
+    .barra-lateral .nav-submenu:not([hidden]) { opacity:0; transform:translateY(-6px); }
+  }
+  .tarjeta,.item,.resumen-casos>button { transition:transform 180ms var(--curva),box-shadow 180ms ease,border-color 180ms ease; }
+  .boton { transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 150ms ease; }
+  tbody tr { transition:background-color 150ms ease; }
+}
+@media screen and (hover:hover) and (pointer:fine) {
+  .barra-lateral:not(.comprimida) nav button:hover { transform:translateX(2px); }
+  .barra-lateral .alternar-menu:hover { transform:scale(1.06); }
+  .tarjeta.navegable:hover,.item:hover,.resumen-casos>button:hover { transform:translateY(-3px); box-shadow:0 10px 24px #063e8018; }
+  .boton:not(:disabled):hover { transform:translateY(-1px); }
+}
+@media screen {
+  .barra-lateral nav button:active,.barra-lateral .alternar-menu:active,.boton:not(:disabled):active { transform:scale(.98); }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+  .barra-lateral nav button:hover,.barra-lateral nav button:active,.barra-lateral .alternar-menu:hover,.barra-lateral .alternar-menu:active,
+  .tarjeta.navegable:hover,.item:hover,.resumen-casos>button:hover,.boton:not(:disabled):hover,.boton:not(:disabled):active { transform:none!important; }
+}
+@media print {
+  .estado-carga { display:none; }
+  .pagina-transicion { animation:none; transform:none; opacity:1; }
+}
+
+/* Selector compartido por el acceso y la navegacion, tambien en modo compacto. */
+.pie-navegacion { display:grid; gap:8px; margin-top:auto; padding-top:24px; }
+.barra-lateral .pie-navegacion .usuario-mini { margin-top:0; }
+.selector-tema { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 14px; border:1px solid var(--borde); border-radius:12px; background:var(--superficie); color:var(--texto); font-size:13px; font-weight:600; cursor:pointer; }
+.selector-tema svg { flex:0 0 20px; }
+.selector-tema:hover { background:var(--azul-100); }
+.barra-lateral .selector-tema { width:100%; color:#f4f8ff; background:#ffffff08; border-color:#ffffff26; }
+.barra-lateral .selector-tema:hover { background:#ffffff18; }
+.barra-lateral.comprimida .selector-tema { justify-content:center; padding:12px 0; gap:0; min-height:48px; }
+.login-panel { position:relative; }
+.login-tema { position:absolute; top:16px; right:20px; }
+@media(max-width:900px) {
+  .pie-navegacion { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-top:16px; }
+  .barra-lateral .selector-tema { width:auto; }
+  .barra-lateral.comprimida .selector-tema { width:48px; }
+  .barra-lateral .pie-navegacion .acceso-cuenta { margin-top:0; }
+  .login-panel { padding-top:84px; }
+}
+
+/* Las variables y superficies oscuras solo se aplican en pantalla: los reportes siguen claros. */
+@media screen {
+  :root[data-tema=oscuro] {
+    --lienzo:#0c1524; --superficie:#152238; --hundido:#101c2e;
+    --texto:#e5edf8; --texto-2:#acbed5; --muted:var(--texto-2); --borde:#30425b;
+    --azul-900:#e0edff; --azul-700:#95c4ff; --azul-600:#82b8fc; --azul-100:#203653;
+    --verde-700:#c2e984; --verde-600:#aad65a; --verde-100:#253b22;
+    --marca:linear-gradient(135deg,#124a90,#1a5ba4);
+    --sombra-suave:0 8px 24px #00000026;
+    --sombra-alta:0 12px 30px #00000040;
+    --sombra-hundida:inset 2px 2px 7px #00000026;
+  }
+  :root[data-tema=oscuro] .aplicacion { background:radial-gradient(ellipse at 95% 0,#183253 0,transparent 42%),var(--lienzo); }
+  :root[data-tema=oscuro] .panel,
+  :root[data-tema=oscuro] .item,
+  :root[data-tema=oscuro] .tarjeta { background:linear-gradient(145deg,#192a42,#142136); border-color:var(--borde); box-shadow:var(--sombra-suave); }
+  :root[data-tema=oscuro] .tarjeta { background:linear-gradient(160deg,#192a42 0%,#142136 86%,#285582 86%,#21476f 100%); }
+  :root[data-tema=oscuro] .tarjeta:nth-child(even) { background:linear-gradient(160deg,#192a42 0%,#172838 86%,#426323 86%,#36541d 100%); }
+  :root[data-tema=oscuro] .tarjeta b { background:var(--azul-100); color:var(--azul-700); }
+  :root[data-tema=oscuro] .tarjeta:nth-child(even) b { background:var(--verde-100); color:var(--verde-700); }
+  :root[data-tema=oscuro] .barra-lateral .nav-contador,
+  :root[data-tema=oscuro] .barra-lateral .avatar { color:#06294f; }
+  :root[data-tema=oscuro] .enlace,
+  :root[data-tema=oscuro] .permisos-avanzados summary,
+  :root[data-tema=oscuro] .persona-historial summary,
+  :root[data-tema=oscuro] .linea-tiempo summary,
+  :root[data-tema=oscuro] .stepper li.activo { color:var(--azul-700); }
+  :root[data-tema=oscuro] .secundario,
+  :root[data-tema=oscuro] .boton.secundario { background:var(--superficie); color:var(--texto); border-color:#6c9638; box-shadow:0 3px 10px #0000001a; }
+  :root[data-tema=oscuro] .secundario:hover:not(:disabled) { background:var(--verde-100); border-color:var(--lima-logo); }
+  :root[data-tema=oscuro] .login input,
+  :root[data-tema=oscuro] .login select,
+  :root[data-tema=oscuro] .formulario input:not([type=checkbox]):not([type=radio]),
+  :root[data-tema=oscuro] .formulario select,
+  :root[data-tema=oscuro] .formulario textarea,
+  :root[data-tema=oscuro] .buscador,
+  :root[data-tema=oscuro] .filtros-compactos input,
+  :root[data-tema=oscuro] .filtros-compactos select { background:var(--hundido); border-color:var(--borde); color:var(--texto); }
+  :root[data-tema=oscuro] input::placeholder,
+  :root[data-tema=oscuro] textarea::placeholder { color:#92a8c2; opacity:1; }
+  :root[data-tema=oscuro] .login input:focus,
+  :root[data-tema=oscuro] .login select:focus,
+  :root[data-tema=oscuro] .formulario input:focus,
+  :root[data-tema=oscuro] .formulario select:focus,
+  :root[data-tema=oscuro] .formulario textarea:focus,
+  :root[data-tema=oscuro] .buscador:focus,
+  :root[data-tema=oscuro] .filtros-compactos input:focus,
+  :root[data-tema=oscuro] .filtros-compactos select:focus { background:#17283e; border-color:#95c4ff; box-shadow:0 0 0 4px #95c4ff20; }
+  :root[data-tema=oscuro] button:focus-visible,
+  :root[data-tema=oscuro] a:focus-visible,
+  :root[data-tema=oscuro] input:focus-visible,
+  :root[data-tema=oscuro] select:focus-visible,
+  :root[data-tema=oscuro] textarea:focus-visible,
+  :root[data-tema=oscuro] .tarjeta.navegable:focus-visible,
+  :root[data-tema=oscuro] .fila-seleccionable:focus-visible { outline-color:#a4e000; }
+  :root[data-tema=oscuro] input[type=checkbox],
+  :root[data-tema=oscuro] input[type=radio] { accent-color:#88baff; }
+  :root[data-tema=oscuro] .tabla-contenedor table,
+  :root[data-tema=oscuro] .combobox-resultados,
+  :root[data-tema=oscuro] .fecha,
+  :root[data-tema=oscuro] .pestanas a,
+  :root[data-tema=oscuro] .cargando { background:var(--superficie); color:var(--texto); }
+  :root[data-tema=oscuro] th { background:#213753; color:#dceaff; }
+  :root[data-tema=oscuro] .context-card,
+  :root[data-tema=oscuro] .seleccion-card,
+  :root[data-tema=oscuro] .resumen-confirmacion div,
+  :root[data-tema=oscuro] .resumen-datos div,
+  :root[data-tema=oscuro] .codigo-bloque,
+  :root[data-tema=oscuro] .persona-registro,
+  :root[data-tema=oscuro] .persona-accesos,
+  :root[data-tema=oscuro] .opciones-consecuencia label,
+  :root[data-tema=oscuro] .decision-devolucion,
+  :root[data-tema=oscuro] .reserva-item-detalle,
+  :root[data-tema=oscuro] .resumen-medidas>div,
+  :root[data-tema=oscuro] .inspeccion-resumen,
+  :root[data-tema=oscuro] .comparacion-cambios section { background:var(--hundido); border-color:var(--borde); }
+  :root[data-tema=oscuro] .nota-informativa { background:#203653; color:#c9e0ff!important; border-color:#3e5b80; }
+  :root[data-tema=oscuro] .gestion-hero { background:linear-gradient(110deg,#1b3553,#253b2e); border-color:var(--borde); }
+  :root[data-tema=oscuro] .resumen-casos>button,
+  :root[data-tema=oscuro] .fila-caso,
+  :root[data-tema=oscuro] .aviso-tarjeta { background:var(--superficie); border-color:var(--borde); }
+  :root[data-tema=oscuro] .aviso-tarjeta.leido { background:var(--hundido); border-color:var(--borde); }
+  :root[data-tema=oscuro] .caso-icono,
+  :root[data-tema=oscuro] .resumen-casos svg,
+  :root[data-tema=oscuro] .boton-icono { background:var(--azul-100); color:var(--azul-700); border-color:var(--borde); }
+  :root[data-tema=oscuro] .fila-caso:hover,
+  :root[data-tema=oscuro] .boton-icono:hover { background:#284362; }
+  :root[data-tema=oscuro] .panel-lateral { background:#111e31f5; box-shadow:-20px 0 70px #00000060; }
+  :root[data-tema=oscuro] .panel-lateral-cabecera { background:#152238f2; border-color:var(--borde); }
+  :root[data-tema=oscuro] .panel-lateral::backdrop { background:#00091699; }
+  :root[data-tema=oscuro] .linea-tiempo>li::before { background:#95c4ff; border-color:var(--azul-100); }
+  :root[data-tema=oscuro] .aviso,
+  :root[data-tema=oscuro] .banner-demo { background:#3e321d; color:#ffdc93; border-left-color:#e1b655; }
+  :root[data-tema=oscuro] .correcto-aviso { background:var(--verde-100); color:var(--verde-700); border-left-color:var(--lima-logo); }
+  :root[data-tema=oscuro] .error-aviso,
+  :root[data-tema=oscuro] .peligro { background:#45282e; color:#ffb5b5; border-left-color:#ef9090; }
+  :root[data-tema=oscuro] .error-aviso .enlace,
+  :root[data-tema=oscuro] .texto-peligro { color:#ffb5b5!important; }
+  :root[data-tema=oscuro] .espera,
+  :root[data-tema=oscuro] .estado-caso.pendiente { background:#46371f; color:#ffdb95; }
+  :root[data-tema=oscuro] .lista-endpoints,
+  :root[data-tema=oscuro] .detalle-solicitud dt,
+  :root[data-tema=oscuro] .resumen-datos dt,
+  :root[data-tema=oscuro] .persona-registro legend,
+  :root[data-tema=oscuro] .persona-accesos p,
+  :root[data-tema=oscuro] .personas-busqueda>span,
+  :root[data-tema=oscuro] .permisos-avanzados-lista small,
+  :root[data-tema=oscuro] .permisos-avanzados-lista span { color:var(--texto-2); }
+  :root[data-tema=oscuro] .pestanas a.activa { background:var(--marca); color:#fff; }
+  :root[data-tema=oscuro] .login,
+  :root[data-tema=oscuro] .login-panel { background:var(--lienzo); }
+  :root[data-tema=oscuro] .carga-bloque { background-image:linear-gradient(100deg,#20324c 20%,#2e4665 45%,#20324c 70%); }
+}
+@media print {
+  :root { color-scheme:light!important; }
+  .selector-tema { display:none; }
 }

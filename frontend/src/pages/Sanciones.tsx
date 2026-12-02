@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Tabla, { type Columna } from '../components/Tabla'
 import PanelLateral from '../components/PanelLateral'
+import EstadoCarga from '../components/EstadoCarga'
 import CamposSancion from '../components/CamposSancion'
 import HistorialSancion from '../components/HistorialSancion'
 import DetallePrestamo from '../components/DetallePrestamo'
@@ -124,7 +125,7 @@ export default function Sanciones({ usuarios, usuarioId, puedeGestionar = false,
         <button className="boton secundario" disabled={cargando}>Buscar</button>
       </form>
       {error && <p role="alert" className="aviso error-aviso">{error}</p>}
-      {cargando ? <p role="status">Consultando expedientes…</p> : vista === 'INCIDENCIAS'
+      {cargando ? <EstadoCarga mensaje="Consultando expedientes…" /> : vista === 'INCIDENCIAS'
         ? <div className="lista-casos">{!incidencias.length && <p>No hay devoluciones pendientes para esta búsqueda.</p>}
           {incidencias.map((i) => <button key={i.prestamoId} className="fila-caso" onClick={() => abrir(i.prestamoId, 'incidencia')}>
             <span className="caso-icono"><Icono nombre="reservas" /></span><span><strong>{i.persona}</strong><small>{i.prestamo?.titulo ?? 'Devolución por evaluar'} · {i.prestamo?.barcode}</small></span>
@@ -136,7 +137,7 @@ export default function Sanciones({ usuarios, usuarioId, puedeGestionar = false,
         <button className="boton secundario" disabled={cargando || (pagina+1)*20 >= total} onClick={() => setPagina(pagina+1)}>Siguiente</button></div></footer>
     </section>
     {(seleccion || incidenciaId) && !expediente && <PanelLateral titulo={incidenciaId ? 'Evaluar devolución' : 'Detalle de sanción'} cerrar={cerrar} ocupado={ocupado}>
-      {cargandoDetalle ? <p role="status">Abriendo expediente…</p> : <>
+      {cargandoDetalle ? <EstadoCarga mensaje="Abriendo expediente…" tipo="detalle" /> : <>
         {errorDetalle && <p role="alert" className="aviso error-aviso">{errorDetalle}</p>}
         {(sancion || incidencia) && <>
           <div className="expediente-persona"><span className="caso-icono"><Icono nombre="personas" /></span><div><h3>{sancion ? persona(sancion) : incidencia?.persona}</h3>

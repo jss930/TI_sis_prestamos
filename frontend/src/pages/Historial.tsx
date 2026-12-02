@@ -5,6 +5,7 @@ import EtiquetaEstado from '../components/EtiquetaEstado'
 import { api, mensajeDeError } from '../services/api'
 import type { CatalogoItem, Ejemplar, Historial as DatosHistorial, Usuario } from '../types'
 import CabeceraReporte from '../components/CabeceraReporte'
+import EstadoCarga from '../components/EstadoCarga'
 import DetallePrestamo from '../components/DetallePrestamo'
 import AccesoExpediente from '../components/AccesoExpediente'
 import { unirRegistros } from '../utils/reportes'
@@ -126,7 +127,7 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
         <button className="boton secundario" type="button" disabled={cargando || !reporte || imprimiendo} onClick={() => void imprimir()}>{imprimiendo ? 'Preparando reporte completo…' : 'Imprimir / guardar PDF'}</button>
       </div>
     </form>
-    {cargando && <p role="status">Consultando historial…</p>}
+    {cargando && <EstadoCarga mensaje="Consultando historial…" />}
     {error && <div className="aviso error-aviso no-imprimir" role="alert">{error}
       <button className="enlace" type="button" disabled={cargando} onClick={() => setRevision((r) => r + 1)}>Reintentar</button>
     </div>}

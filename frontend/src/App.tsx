@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import BarraLateral from './components/BarraLateral'
 import Encabezado from './components/Encabezado'
+import EstadoCarga from './components/EstadoCarga'
 import Login from './pages/Login'
 import Resumen from './pages/Resumen'
 import Personas from './pages/Personas'
@@ -531,14 +532,14 @@ export default function App() {
             </button>
           </div>
         )}
-        {cargando ? <div className="cargando">Preparando tu biblioteca…</div> : !rutaConocida ? (
+        {cargando ? <EstadoCarga mensaje="Preparando tu biblioteca…" tipo={paginaActual === 'resumen' ? 'resumen' : paginaActual === 'catalogo' ? 'catalogo' : 'tabla'} /> : <div key={location.pathname} className="pagina-transicion">{!rutaConocida ? (
           <div className="empty-state pagina-no-encontrada">
             <span aria-hidden="true">404</span>
             <strong>Página no encontrada</strong>
             <p>La dirección no corresponde a una pantalla disponible.</p>
             <button className="boton primario" type="button" onClick={() => navegar('/catalogo', { replace: true })}>Volver al catálogo</button>
           </div>
-        ) : renderPagina()}
+        ) : renderPagina()}</div>}
       </main>
       {!cargando && !soloCatalogo && rutaConocida && usuarioActual?.estado === 'VALIDADO'
         && <PanelExpediente puedeGestionar={permisosActuales.includes('GESTIONAR_SANCIONES')} />}

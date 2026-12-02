@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, mensajeDeError } from '../services/api'
 import type { Historial } from '../types'
 import AccesoExpediente from './AccesoExpediente'
+import EstadoCarga from './EstadoCarga'
 import { fechaHoraLima } from '../utils/format'
 
 export default function Devoluciones() {
@@ -20,7 +21,7 @@ export default function Devoluciones() {
   return <section className="panel"><h2>Historial de devoluciones</h2>
     <p>Incluye inspecciones y quién recibió el bien. Los registros se conservan, no se borran.</p>
     {error && <p role="alert">{error}</p>}
-    {cargando ? <p role="status">Consultando devoluciones…</p> : <>
+    {cargando ? <EstadoCarga mensaje="Consultando devoluciones…" /> : <>
       {!filas.length && <p>No hay devoluciones en esta página.</p>}
       {filas.map((p) => <article className="fila-caso" key={p.id}><div><strong>{p.prestatario}</strong><small>{p.titulo} · {p.barcode} · {p.devolucion && fechaHoraLima(p.devolucion)}</small></div>
         <div className="acciones-fila"><AccesoExpediente tipo="inspeccion" id={p.id} className="boton secundario">Ver inspección</AccesoExpediente>

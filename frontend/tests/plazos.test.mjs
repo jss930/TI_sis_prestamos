@@ -2,6 +2,37 @@ import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import ts from 'typescript'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+test('tema respeta la elección manual y utiliza el sistema como valor inicial', async () => {
+  const fuente = await readFile(new URL('../src/utils/tema.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.ESNext } })
+  const { preferenciaTema, resolverTema } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  assert.equal(resolverTema('claro', true), 'claro')
+  assert.equal(resolverTema('oscuro', false), 'oscuro')
+  for (const invalido of [null, undefined, '', 'otro', 'dark']) {
+    assert.equal(preferenciaTema(invalido), null)
+    assert.equal(resolverTema(invalido, true), 'oscuro')
+    assert.equal(resolverTema(invalido, false), 'claro')
+  }
+})
+
+test('esquemas de carga anuncian el estado y ocultan los bloques decorativos', async () => {
+  const fuente = await readFile(new URL('../src/components/EstadoCarga.tsx', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(fuente, { compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.React } })
+  const modulo = `import React from ${JSON.stringify(import.meta.resolve('react'))};\n${outputText}`
+  const { default: EstadoCarga } = await import(`data:text/javascript;base64,${Buffer.from(modulo).toString('base64')}`)
+  for (const tipo of ['resumen', 'catalogo', 'tabla', 'detalle']) {
+    const html = renderToStaticMarkup(createElement(EstadoCarga, { tipo, mensaje: 'Consultando información…' }))
+    assert.match(html, /role="status"/)
+    assert.match(html, /Consultando información…/)
+    assert.match(html, /class="estado-carga-esquema" aria-hidden="true"/)
+    assert.equal((html.match(/class="carga-tarjeta"/g) ?? []).length, tipo === 'resumen' ? 4 : tipo === 'catalogo' ? 6 : 0)
+    assert.equal((html.match(/class="carga-fila"/g) ?? []).length, tipo === 'catalogo' ? 0 : tipo === 'detalle' ? 3 : 5)
+    assert.doesNotMatch(html, /<(button|input|a)\b/)
+  }
+})
 
 const expedientesSource = await readFile(new URL('../src/utils/expedientes.ts', import.meta.url), 'utf8')
 const expedientesJS = ts.transpileModule(expedientesSource, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
