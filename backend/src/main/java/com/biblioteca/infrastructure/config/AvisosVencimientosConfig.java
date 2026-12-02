@@ -21,9 +21,9 @@ public class AvisosVencimientosConfig {
     public void notificar() {
         for (var p : prestamos.listarTodos()) if (p.estado()==EstadoPrestamo.ACTIVO && p.estaVencido(clock.instant())) {
             avisos.personal(p.prestatarioId(), "vencido:"+p.id().value(), "PRESTAMO",
-                    "El plazo de tu prestamo vencio. Registra su devolucion en ventanilla.", "/mi-actividad");
+                    "El plazo de tu préstamo venció. Acércate a biblioteca para devolverlo.", "/prestamos/"+p.id().value());
             avisos.administracion("vencido:"+p.id().value(), "PRESTAMO",
-                    "Hay un prestamo vencido pendiente de devolucion: "+p.id().value(), "/prestamos");
+                    "Hay un préstamo vencido pendiente de devolución. Consulta el detalle para contactar al prestatario.", "/prestamos/"+p.id().value());
         }
     }
 }

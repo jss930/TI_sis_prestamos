@@ -141,7 +141,7 @@ public final class Reserva extends AggregateRoot<ReservaId> {
         this.operadorId = Objects.requireNonNull(operadorId);
         this.ejemplarId = Objects.requireNonNull(ejemplarId);
         this.fechaDecision = ahora;
-        this.fechaLimiteRetiro = inicioReserva.plus(PoliticaHorarioReserva.TOLERANCIA_RECOJO);
+        this.fechaLimiteRetiro = finReserva;
         this.estado = EstadoReserva.APROBADA;
         registrarEvento(new ReservaAprobadaEvent(id, operadorId, ejemplarId, fechaLimiteRetiro, ahora));
     }

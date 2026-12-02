@@ -6,7 +6,7 @@
 
 Una reserva guarda título, inicio, fin y lugar de uso. Exige dos horas de anticipación, jornada de 07:00 a 20:00 y duración máxima de 24 horas.
 
-Solo el administrador aprueba manualmente. El sistema asigna una copia libre para el intervalo. La recogida se permite desde el inicio hasta una hora después. Luego expira sin sanción.
+Solo el administrador aprueba manualmente. El sistema asigna una copia libre para el intervalo. La recogida se permite desde el inicio hasta antes del fin reservado. Luego expira sin sanción.
 
 No existe lista de espera ni una entidad separada de apartado.
 

@@ -12,7 +12,7 @@ import Reservas from './pages/Reservas'
 import Prestamos from './pages/Prestamos'
 import Sanciones from './pages/Sanciones'
 import Avisos from './pages/Avisos'
-import Calendario from './pages/Calendario'
+import PrestamoDetalle from './pages/PrestamoDetalle'
 import { configurarCierres } from './utils/plazos'
 import Administracion from './pages/Administracion'
 import ReservaNueva from './pages/ReservaNueva'
@@ -23,6 +23,7 @@ import PrestamoNuevo from './pages/PrestamoNuevo'
 import CatalogoEditar from './pages/CatalogoEditar'
 import Historial from './pages/Historial'
 import MiActividad from './components/MiActividad'
+import PanelExpediente from './components/PanelExpediente'
 import { puedeVerPersonas } from './utils/navegacion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError, mensajeDeError } from './services/api'
@@ -67,7 +68,7 @@ export default function App() {
     }
   })
   const rutas: Record<Pagina, string> = {
-    avisos: '/avisos', calendario: '/calendario',
+    avisos: '/avisos', 'prestamo-detalle': '/prestamos/:id',
     actividad: '/mi-actividad',
     resumen: '/', 'mi-cuenta': '/mi-cuenta', personas: '/personas', catalogo: '/catalogo',
     'mis-prestamos': '/mis-prestamos', 'mis-reservas': '/mis-reservas', prestamos: '/prestamos',
@@ -80,11 +81,12 @@ export default function App() {
   const rutasEstaticas = [
     '/', '/mi-cuenta', '/personas', '/catalogo', '/mis-prestamos', '/mis-reservas',
     '/prestamos', '/prestamos/nuevo', '/sanciones', '/administracion', '/reservas',
-    '/admin/catalogo', '/admin/catalogo/nuevo', '/historial', '/mi-actividad', '/avisos', '/calendario',
+    '/admin/catalogo', '/admin/catalogo/nuevo', '/historial', '/mi-actividad', '/avisos',
   ]
   const rutaConocida = rutasEstaticas.includes(location.pathname)
     || /^\/admin\/catalogo\/[^/]+\/(editar|ejemplares\/nuevo)$/.test(location.pathname)
     || /^\/catalogo\/[^/]+\/reservar$/.test(location.pathname)
+    || /^\/prestamos\/[^/]+$/.test(location.pathname)
   const pagina: Pagina = location.pathname === '/' ? 'resumen'
     : location.pathname === '/admin/catalogo' ? 'catalogo-gestion'
     : location.pathname === '/admin/catalogo/nuevo' ? 'catalogo-nuevo'
@@ -92,6 +94,7 @@ export default function App() {
     : /^\/admin\/catalogo\/[^/]+\/ejemplares\/nuevo$/.test(location.pathname) ? 'ejemplar-nuevo'
     : /^\/catalogo\/[^/]+\/reservar$/.test(location.pathname) ? 'reserva-nueva'
     : location.pathname === '/prestamos/nuevo' ? 'prestamo-nuevo'
+    : /^\/prestamos\/[^/]+$/.test(location.pathname) ? 'prestamo-detalle'
     : location.pathname === '/historial' ? 'historial'
     : location.pathname === '/mi-actividad' ? 'actividad'
     : (Object.entries(rutas).find(([, ruta]) => ruta === location.pathname)?.[0] as Pagina | undefined) ?? 'catalogo'
@@ -126,10 +129,10 @@ export default function App() {
         api.getUsuarios(),
         api.getEjemplares(),
         localStorage.getItem('biblioteca_token') ? api.getPrestamos() : Promise.resolve([]),
-        localStorage.getItem('biblioteca_token') ? api.getSanciones() : Promise.resolve([]),
+        localStorage.getItem('biblioteca_token') ? api.getBandejaSanciones('ACTIVAS') : Promise.resolve({ registros: [], activas: 0 }),
         localStorage.getItem('biblioteca_token') ? api.getReservas() : Promise.resolve([]),
       ])
-      if (carga === cargaActual.current) setDatos({ catalogo, usuarios, ejemplares, prestamos, sanciones, reservas })
+      if (carga === cargaActual.current) setDatos({ catalogo, usuarios, ejemplares, prestamos, sanciones: sanciones.registros, totalSancionesActivas: sanciones.activas, reservas })
     } catch (error) {
       if (carga !== cargaActual.current) return
       setDatos((actual) => ({ ...actual, prestamos: [], sanciones: [], reservas: [] }))
@@ -363,19 +366,18 @@ export default function App() {
 
   function renderPagina() {
     const sancionesAbiertas = paginaActual === 'sanciones' || new URLSearchParams(location.search).get('vista') === 'sanciones'
-    const gestionarSanciones = permisosActuales.includes('ADMINISTRAR_SISTEMA') && permisosActuales.includes('GESTIONAR_SANCIONES')
+    const gestionarSanciones = permisosActuales.includes('GESTIONAR_SANCIONES')
     const permitido = paginaActual === 'catalogo'
       || (paginaActual === 'avisos' && !!usuarioActual)
       || (paginaActual === 'mi-cuenta' && !!usuarioActual)
       || (usuarioActual?.estado === 'VALIDADO' && (
-        ['mis-prestamos', 'mis-reservas', 'historial', 'actividad'].includes(paginaActual)
+        ['mis-prestamos', 'mis-reservas', 'historial', 'actividad', 'prestamo-detalle'].includes(paginaActual)
         || (paginaActual === 'resumen' && esPersonal)
         || (paginaActual === 'personas' && puedeVerPersonas(permisosActuales))
         || (paginaActual === 'prestamos' && (permisosActuales.includes('REGISTRAR_PRESTAMO') || permisosActuales.includes('REGISTRAR_DEVOLUCION')))
         || (paginaActual === 'prestamo-nuevo' && permisosActuales.includes('REGISTRAR_PRESTAMO'))
         || (['reservas', 'administracion'].includes(paginaActual) && permisosActuales.includes('ADMINISTRAR_SISTEMA'))
          || (paginaActual === 'sanciones' && gestionarSanciones)
-         || (paginaActual === 'calendario' && permisosActuales.includes('ADMINISTRAR_SISTEMA'))
         || (['catalogo-gestion', 'catalogo-nuevo', 'catalogo-editar', 'ejemplar-nuevo'].includes(paginaActual) && permisosActuales.includes('GESTIONAR_CATALOGO'))
         || paginaActual === 'reserva-nueva'
       ))
@@ -383,8 +385,8 @@ export default function App() {
     switch (paginaActual) {
       case 'avisos':
         return <Avisos actualizarContador={() => setVersionAvisos((v) => v+1)} />
-      case 'calendario':
-        return <Calendario />
+      case 'prestamo-detalle':
+        return <PrestamoDetalle id={segmentosRuta[1]} puedeGestionar={gestionarSanciones} />
       case 'historial':
         return <Historial usuarioId={usuarioActual?.id ?? ''} administrador={permisosActuales.includes('ADMINISTRAR_SISTEMA')}
           usuarios={datos.usuarios} ejemplares={datos.ejemplares} catalogo={datos.catalogo} />
@@ -503,7 +505,7 @@ export default function App() {
     <div className="aplicacion">
       <BarraLateral
         pagina={['catalogo-gestion','catalogo-nuevo','catalogo-editar','ejemplar-nuevo','reserva-nueva'].includes(paginaActual) ? 'catalogo'
-          : paginaActual === 'prestamo-nuevo' ? 'prestamos' : ['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad'
+          : ['prestamo-nuevo','prestamo-detalle'].includes(paginaActual) ? 'prestamos' : ['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad'
           : paginaActual}
         cambiarPagina={irA}
         cerrarSesion={cerrarSesion}
@@ -516,7 +518,7 @@ export default function App() {
         avisosNoLeidos={avisosNoLeidos}
       />
       <main className="contenido">
-        {!['reserva-nueva','catalogo-gestion','catalogo-nuevo','catalogo-editar','ejemplar-nuevo','prestamo-nuevo'].includes(paginaActual) && <Encabezado pagina={['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad' : paginaActual} publica={soloCatalogo} />}
+        {!['reserva-nueva','catalogo-gestion','catalogo-nuevo','catalogo-editar','ejemplar-nuevo','prestamo-nuevo','prestamo-detalle'].includes(paginaActual) && <Encabezado pagina={['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad' : paginaActual} publica={soloCatalogo} />}
         {usuarioActual?.estado === 'PROVISIONAL' && <div className="aviso" role="status">
           {usuarioActual.correccionPendiente ? 'Tu cuenta necesita correcciones antes de validarse.' : 'Tu cuenta está pendiente de validación. Puedes consultar el catálogo.'}
            <button className="enlace" type="button" onClick={() => navegar('/mi-cuenta')}>Revisar mi cuenta</button>
@@ -538,6 +540,8 @@ export default function App() {
           </div>
         ) : renderPagina()}
       </main>
+      {!cargando && !soloCatalogo && rutaConocida && usuarioActual?.estado === 'VALIDADO'
+        && <PanelExpediente puedeGestionar={permisosActuales.includes('GESTIONAR_SANCIONES')} />}
     </div>
   )
 }

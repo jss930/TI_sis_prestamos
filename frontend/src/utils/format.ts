@@ -37,12 +37,12 @@ export function iniciales(nombre: string): string {
 }
 
 export function nombreUsuario(usuarios: Usuario[], id: string): string {
-  return usuarios.find((usuario) => usuario.id === id)?.nombreCompleto ?? id
+  return usuarios.find((usuario) => usuario.id === id)?.nombreCompleto ?? 'Persona no disponible'
 }
 
 export function tituloDeCatalogo(catalogo: CatalogoItem[], catalogoItemId: string): string {
   const item = catalogo.find((actual) => actual.id === catalogoItemId)
-  return item ? item.titulo : catalogoItemId
+  return item ? item.titulo : 'Título no disponible'
 }
 
 export function tituloDeEjemplar(
@@ -51,7 +51,7 @@ export function tituloDeEjemplar(
   ejemplarId: string,
 ): string {
   const ejemplar = ejemplares.find((actual) => actual.id === ejemplarId)
-  if (!ejemplar) return ejemplarId
+  if (!ejemplar) return 'Ejemplar no disponible'
   const item = catalogo.find((actual) => actual.id === ejemplar.catalogoItemId)
   return item ? `${item.titulo} · ${ejemplar.barcode}` : ejemplar.barcode
 }

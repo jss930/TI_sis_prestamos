@@ -45,11 +45,19 @@ public class AvisosService implements AvisosPort {
     }
     @Transactional(readOnly=true)
     public List<Aviso> listar(UsuarioId usuario, int pagina, int tamano) {
+        return listar(usuario,pagina,tamano,"",false);
+    }
+    public List<Aviso> listar(UsuarioId usuario, int pagina, int tamano, String categoria, boolean noLeidos) {
         return jdbc.query("""
-                SELECT * FROM avisos WHERE usuario_id=? ORDER BY fecha DESC,id LIMIT ? OFFSET ?
+                SELECT * FROM avisos WHERE usuario_id=? AND (?='' OR categoria=?) AND (?=FALSE OR leido=FALSE)
+                ORDER BY fecha DESC,id LIMIT ? OFFSET ?
                 """, (r,n) -> new Aviso(r.getObject("id", UUID.class), r.getString("categoria"),
                 r.getString("mensaje"), r.getString("ruta"), r.getBoolean("leido"),
-                r.getTimestamp("fecha").toInstant()), usuario.value(), tamano, (long) pagina*tamano);
+                r.getTimestamp("fecha").toInstant()), usuario.value(), categoria,categoria,noLeidos,tamano, (long) pagina*tamano);
+    }
+    public long total(UsuarioId usuario,String categoria,boolean noLeidos) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM avisos WHERE usuario_id=? AND (?='' OR categoria=?) AND (?=FALSE OR leido=FALSE)",
+                Long.class,usuario.value(),categoria,categoria,noLeidos);
     }
     @Transactional(readOnly=true)
     public long noLeidos(UsuarioId usuario) {

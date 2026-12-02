@@ -36,15 +36,17 @@ public class ConsultarHistorialUseCase {
     private final InspeccionDevolucionRepository inspecciones;
     private final Clock clock;
     private final HistorialPrestamosPort lectura;
+    private final DetallePrestamoUseCase detalles;
 
     public ConsultarHistorialUseCase(UsuarioRepository usuarios, EjemplarRepository ejemplares,
             CatalogoItemRepository catalogo, PrestamoRepository prestamos, ReservaRepository reservas,
             SancionRepository sanciones, InspeccionDevolucionRepository inspecciones, Clock clock,
-            HistorialPrestamosPort lectura) {
+            HistorialPrestamosPort lectura, DetallePrestamoUseCase detalles) {
         this.usuarios = usuarios; this.ejemplares = ejemplares; this.catalogo = catalogo;
         this.prestamos = prestamos; this.reservas = reservas; this.sanciones = sanciones;
         this.inspecciones = inspecciones; this.clock = clock;
         this.lectura = lectura;
+        this.detalles = detalles;
     }
 
     public Historial porUsuario(UsuarioId id, LocalDate desde, LocalDate hasta, EstadoPrestamo estado) {
@@ -136,7 +138,8 @@ public class ConsultarHistorialUseCase {
                 .sorted(Comparator.comparing(com.biblioteca.penalties.domain.model.Sancion::fechaInicio).reversed())
                 .map(s -> new Restriccion(s.id().value(), nombre(s.usuarioId().value(), personas), s.motivo().name(), s.estado().name(),
                         s.fechaInicio(), s.fechaFin(), s.multa().monto(), s.observaciones(),
-                        s.estaVigente(LocalDate.ofInstant(ahora, zona)))).toList();
+                        s.estaVigente(LocalDate.ofInstant(ahora, zona)), s.diasSuspension(), s.multaPagada(),
+                        detalles.consultar(s.prestamoId()))).toList();
         var resumen = new Resumen(resultado.total(), resultado.activos(), resultado.vencidos(), resultado.devolucionesTardias(),
                 restricciones.stream().filter(Restriccion::activa).count());
         var identidad = usuario == null ? null : new Persona(usuario.id().value(),
@@ -178,7 +181,8 @@ public class ConsultarHistorialUseCase {
                              boolean vencido, boolean devolucionTardia, Inspeccion inspeccion) { }
     public record Solicitud(UUID id, String prestatario, String titulo, String estado, Instant inicio, Instant fin, String motivo) { }
     public record Restriccion(UUID id, String persona, String motivo, String estado, LocalDate inicio, LocalDate fin,
-                              BigDecimal multa, String observaciones, boolean activa) { }
+                              BigDecimal multa, String observaciones, boolean activa, int diasSuspension,
+                              boolean multaPagada, Movimiento prestamo) { }
     public record Historial(Persona usuario, Bien ejemplar, Instant generadoEn, LocalDate desde, LocalDate hasta,
                              EstadoPrestamo estado, Resumen resumen, List<Movimiento> prestamos,
                              List<Solicitud> reservas, List<Restriccion> sanciones,

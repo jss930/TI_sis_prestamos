@@ -1,3 +1,4 @@
+import { textoLegible } from '../utils/presentacion'
 import type {
   DatosCuentaPendiente,
   NuevaInspeccionDevolucion,
@@ -27,6 +28,9 @@ const API_BASE_URL = (
 ).replace(/\/+$/, '')
 
 const MENSAJES_POR_CODIGO: Record<string, string> = {
+  PRESTAMO_REQUERIDO: 'Aplica la sanción desde una devolución inspeccionada; debe quedar vinculada a un préstamo.',
+  INSPECCION_REQUERIDA: 'Primero registra la devolución y su inspección.',
+  RETRASO_INSUFICIENTE: 'El retraso no supera la hora de tolerancia; no corresponde sanción por retraso.',
   HORARIO_REQUERIDO: 'Selecciona la fecha y hora inicial y final.',
   DIA_NO_HABIL: 'Solo se atiende de lunes a viernes, sin feriados ni cierres institucionales.',
   ANTICIPACION_INSUFICIENTE: 'La reserva debe hacerse con al menos 30 minutos de anticipación.',
@@ -72,19 +76,21 @@ export class ApiError extends Error {
   readonly status: number
   readonly codigo: string
   readonly campos?: Record<string, string>
+  readonly operacionId?: string
 
-  constructor(status: number, codigo: string, mensaje: string, campos?: Record<string, string>) {
+  constructor(status: number, codigo: string, mensaje: string, campos?: Record<string, string>, operacionId?: string) {
     super(mensaje)
     this.name = 'ApiError'
     this.status = status
     this.codigo = codigo
     this.campos = campos
+    this.operacionId = operacionId
   }
 }
 
 export function mensajeDeError(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  if (error instanceof Error) return error.message
+  if (error instanceof ApiError) return textoLegible(error.message, 'No se pudo completar la operación.')
+  if (error instanceof Error) return textoLegible(error.message, 'No se pudo completar la operación.')
   return 'No se pudo completar la solicitud.'
 }
 
@@ -126,6 +132,7 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
       codigo,
       MENSAJES_POR_CODIGO[codigo] ?? detalle,
       problema?.campos,
+      respuesta.headers.get('X-Operacion-Id') ?? undefined,
     )
   }
 
@@ -133,7 +140,23 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  getAvisos: (pagina = 0) => solicitar<{ avisos: Aviso[]; noLeidos: number }>(`/avisos?pagina=${pagina}`),
+  getBandejaSanciones: (vista = 'ACTIVAS', pagina = 0, busqueda = '', usuarioId?: string, prestamoId?: string) => {
+    const p = new URLSearchParams({ vista, pagina: String(pagina), busqueda })
+    if (usuarioId) p.set('usuarioId', usuarioId)
+    if (prestamoId) p.set('prestamoId', prestamoId)
+    return solicitar<import('../types').BandejaSanciones>(`/sanciones/bandeja?${p}`)
+  },
+  getSancion: (id: string) => solicitar<Sancion>(`/sanciones/${id}`),
+  getIncidencia: (id: string) => solicitar<Incidencia>(`/sanciones/incidencias/${id}`),
+  getBandejaIncidencias: (pagina = 0, busqueda = '', usuarioId?: string) => {
+    const p = new URLSearchParams({ pagina: String(pagina), busqueda })
+    if (usuarioId) p.set('usuarioId', usuarioId)
+    return solicitar<{ registros: Incidencia[]; total: number; pagina: number }>(`/sanciones/incidencias/bandeja?${p}`)
+  },
+  getDetallePrestamo: (id: string) => solicitar<import('../types').Historial['prestamos'][number]>(`/prestamos/${id}/detalle`),
+  getAuditoria: (pagina = 0, referencia = '', tipo = '') => solicitar<import('../types').RegistroAuditoria[]>(`/auditoria?pagina=${pagina}&referencia=${encodeURIComponent(referencia)}&tipo=${tipo}`),
+  getDevoluciones: (pagina = 0) => solicitar<import('../types').Historial['prestamos']>(`/prestamos/devoluciones?pagina=${pagina}`),
+  getAvisos: (pagina = 0, categoria = '', soloNoLeidos = false) => solicitar<{ avisos: Aviso[]; noLeidos: number; total: number }>(`/avisos?pagina=${pagina}&categoria=${categoria}&soloNoLeidos=${soloNoLeidos}`),
   leerAviso: (id: string) => solicitar<void>(`/avisos/${id}/leer`, { method: 'POST' }),
   leerTodosAvisos: () => solicitar<void>('/avisos/leer-todos', { method: 'POST' }),
   getCalendario: (anio: number) => solicitar<Calendario>(`/calendario?anio=${anio}`),
@@ -143,7 +166,7 @@ export const api = {
   descartarIncidencia: (id: string, motivo: string) => solicitar<void>(`/sanciones/incidencias/${id}/descartar`, { method: 'POST', body: JSON.stringify({ motivo }) }),
   crearSancion: (s: DatosSancion & { usuarioId: string; prestamoId?: string }) =>
     solicitar<Sancion>('/sanciones', { method: 'POST', body: JSON.stringify(s) }),
-  modificarSancion: (id: string, s: DatosSancion & { justificacion: string }) =>
+  modificarSancion: (id: string, s: DatosSancion & { justificacion: string; reactivar?: boolean }) =>
     solicitar<Sancion>(`/sanciones/${id}`, { method: 'PATCH', body: JSON.stringify(s) }),
   accionSancion: (id: string, accion: 'revocar' | 'pago' | 'cumplir', motivo: string) =>
     solicitar<Sancion>(`/sanciones/${id}/${accion}`, { method: 'POST', body: JSON.stringify({ motivo }) }),

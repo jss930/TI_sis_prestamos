@@ -5,7 +5,7 @@ import { mensajeDeError } from '../services/api'
 import type { CatalogoItem, Ejemplar, EstadoReserva, Prestamo, Reserva, Usuario } from '../types'
 import { fechaCorta, fechaHoraLima, nombreUsuario, tituloDeCatalogo } from '../utils/format'
 import { useAhora } from '../hooks/useAhora'
-import { HORA } from '../utils/plazos'
+import { dentroDelHorarioDeRecogida } from '../utils/plazos'
 
 interface Props {
   reservas: Reserva[]
@@ -146,11 +146,14 @@ export default function Reservas({ reservas, usuarios, catalogo, ejemplares, pre
         <p>Confirma cuando el alumno reciba físicamente el artículo. Se volverán a verificar sus condiciones de préstamo.</p>
         <button className="boton primario" type="button"
           disabled={procesando || !operadorId || !puedeEntregar || seleccionada.prestatarioId === operadorId
-            || !seleccionada.inicioReserva || ahora < Date.parse(seleccionada.inicioReserva)
+            || !dentroDelHorarioDeRecogida(seleccionada.inicioReserva, seleccionada.finReserva, ahora)
             || !seleccionada.fechaLimiteRetiro || ahora >= Date.parse(seleccionada.fechaLimiteRetiro)
-            || !seleccionada.finReserva || Date.parse(seleccionada.finReserva) - ahora < HORA}
+          }
           onClick={() => void decidir('entregar')}>{procesando ? 'Procesando…' : 'Confirmar entrega e iniciar préstamo'}</button>
-        <small>Disponible desde el inicio, dentro del plazo de recogida y con al menos una hora restante. No se permite la autoentrega.</small>
+        <small>Disponible desde el inicio hasta el fin reservado, aunque reste menos de una hora. El vencimiento no se extiende. No se permite la autoentrega.</small>
+        {seleccionada.inicioReserva && ahora < Date.parse(seleccionada.inicioReserva) && <p role="status">Podrás entregar desde {fechaHoraLima(seleccionada.inicioReserva)} (Lima).</p>}
+        {seleccionada.finReserva && ahora >= Date.parse(seleccionada.finReserva) && <p role="status">El horario reservado terminó. La reserva expira sin sanción.</p>}
+        {seleccionada.prestatarioId === operadorId && <p>No puedes confirmar la entrega a tu propia cuenta; debe atender otro operador autorizado.</p>}
         {!puedeEntregar && <p>Tu cuenta puede revisar reservas, pero necesita el permiso Registrar préstamo para confirmar la entrega.</p>}
       </>}
       {seleccionada.estado === 'SOLICITADA' && <>
