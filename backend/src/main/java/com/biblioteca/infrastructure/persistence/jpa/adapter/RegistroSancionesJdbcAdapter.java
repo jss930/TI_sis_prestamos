@@ -30,8 +30,8 @@ public class RegistroSancionesJdbcAdapter implements RegistroSancionesPort {
                         r.getString("accion"), r.getString("motivo"), r.getString("anterior"),
                         r.getString("posterior"), r.getTimestamp("fecha").toInstant()), id.value());
     }
-    public void resolverIncidencia(UUID prestamo) {
-        jdbc.update("UPDATE incidencias_devolucion SET resuelta=TRUE,resolucion='Sancion manual registrada',fecha_resolucion=? WHERE prestamo_id=?",
-                Timestamp.from(clock.instant()), prestamo);
+    public void resolverIncidencia(UUID prestamo, UsuarioId actor) {
+        jdbc.update("UPDATE incidencias_devolucion SET resuelta=TRUE,resolucion='Sancion manual registrada',resuelta_por=?,fecha_resolucion=? WHERE prestamo_id=? AND resuelta=FALSE",
+                actor.value(), Timestamp.from(clock.instant()), prestamo);
     }
 }

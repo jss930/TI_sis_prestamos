@@ -66,7 +66,7 @@ export default function FormularioInspeccion({ bien, persona, enviando, confirma
         <p>Retraso: {Math.max(0, Math.floor((ahora-Date.parse(vencimiento))/60000))} minuto(s). Suspensión sugerida: {sugeridos} día(s).</p>
         <p>Hasta una hora de retraso no se sugiere sanción. La decisión y la multa son manuales.</p>
         {puedeSancionar ? <>
-          <label><input type="checkbox" checked={registrarSancion} onChange={(e) => setRegistrarSancion(e.target.checked)} /> Registrar sanción con la devolución</label>
+          <button type="button" className="boton secundario" aria-pressed={registrarSancion} onClick={() => setRegistrarSancion(!registrarSancion)}>{registrarSancion ? 'No aplicar sanción' : 'Aplicar sanción con esta devolución'}</button>
           {registrarSancion && <div className="campos dos">
             <label>Motivo<select value={sancion.motivo} onChange={(e) => setSancion({ ...sancion, motivo:e.target.value as typeof sancion.motivo })}><option value="RETRASO">Retraso</option><option value="DANO">Daño</option><option value="PERDIDA">Pérdida</option></select></label>
             <label>Días de suspensión<input type="number" min="0" step="1" required value={sancion.diasSuspension} onChange={(e) => setSancion({ ...sancion, diasSuspension:Number(e.target.value) })} /></label>

@@ -1,6 +1,9 @@
 import type { LugarUso, PerfilPrestatario, TipoItem } from '../types'
 
 export const HORA = 60 * 60 * 1000
+export function dentroDelHorarioDeRecogida(inicio: string | null, fin: string | null, ahora: number) {
+  return !!inicio && !!fin && ahora >= Date.parse(inicio) && ahora < Date.parse(fin)
+}
 const cierresPorAnio = new Map<number, Set<string>>()
 export function configurarCierres(anio: number, fechas: string[]) { cierresPorAnio.set(anio, new Set(fechas)) }
 

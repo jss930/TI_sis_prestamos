@@ -147,7 +147,7 @@ export interface Historial {
     inspeccion: { recibidoPor: string; estadoFisico: string; accesoriosFaltantes: boolean; observaciones: string; fecha: string } | null
   }>
   reservas: Array<{ id: string; prestatario: string; titulo: string; estado: string; inicio: string | null; fin: string | null; motivo: string | null }>
-  sanciones: Array<{ id: string; persona: string; motivo: string; estado: string; inicio: string; fin: string; multa: number; observaciones: string | null; activa: boolean }>
+  sanciones: Array<{ id: string; persona: string; motivo: string; estado: string; inicio: string; fin: string; multa: number; observaciones: string | null; activa: boolean; diasSuspension: number; multaPagada: boolean; prestamo: Historial['prestamos'][number] | null }>
 }
 
 export interface Sancion {
@@ -163,6 +163,7 @@ export interface Sancion {
   estado: EstadoSancion
   observaciones: string | null
   multaPagada: boolean
+  prestamo: Historial['prestamos'][number] | null
 }
 
 export interface Reserva {
@@ -273,9 +274,14 @@ export interface CambioSancion {
 }
 export interface Incidencia {
   prestamoId: string; usuarioId: string; persona: string; detalle: string; diasSugeridos: number
+  prestamo: Historial['prestamos'][number] | null
 }
 export interface Aviso {
   id: string; categoria: string; mensaje: string; ruta: string; leido: boolean; fecha: string
+}
+export interface RegistroAuditoria {
+  id: string; correlacion: string | null; tipo: string; operadorId: string | null
+  accion: string; ruta: string; resultado: number | null; detalle: string; fecha: string
 }
 export interface Calendario {
   feriados: string[]

@@ -84,7 +84,8 @@ La copia no cambia a un estado físico `RESERVADO`. El compromiso vive en la res
 
 - La entrega puede comenzar en la hora inicial.
 - No se permite recoger antes.
-- El plazo termina una hora después del inicio.
+- Se puede recoger hasta antes del fin reservado. Al llegar al fin, expira sin sanción.
+- Si queda menos de una hora, se permite entregar conservando el vencimiento original; no se extiende el intervalo.
 - Un proceso programado revisa expiraciones cada 30 segundos.
 - La expiración no genera sanción.
 - No se asigna la copia a otra persona mediante una cola.

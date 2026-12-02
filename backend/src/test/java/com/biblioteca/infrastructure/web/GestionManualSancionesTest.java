@@ -45,6 +45,10 @@ class GestionManualSancionesTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired AvisosPort avisos;
     @Autowired com.biblioteca.shared.application.port.CalendarioAtencionPort calendario;
+    @Autowired com.biblioteca.reservations.application.usecase.SolicitarReservaUseCase solicitarReserva;
+    @Autowired com.biblioteca.reservations.application.usecase.AceptarReservaUseCase aprobarReserva;
+    @Autowired com.biblioteca.shared.application.port.DomainEventPublisher eventos;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transacciones;
     @Autowired jakarta.persistence.EntityManager em;
     @MockBean Clock clock;
     Usuario admin, alumno;
@@ -63,8 +67,13 @@ class GestionManualSancionesTest {
             {"usuarioId":"%s","motivo":"RETRASO","diasSuspension":1,"multa":15.50,"observaciones":"Devolucion tardia evaluada manualmente"}
             """.formatted(alumno.id().value()); }
     String crear() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json")
+                .content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false,\"observaciones\":\"Devolucion evaluada\"}"))
+                .andExpect(status().isOk());
         String cuerpo=mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin))
-                .contentType("application/json").content(alta()))
+                .contentType("application/json").content(alta().replace("\"motivo\"", "\"prestamoId\":\""+p.id().value()+"\",\"motivo\"")))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return json.readTree(cuerpo).get("id").asText();
     }
@@ -94,12 +103,13 @@ class GestionManualSancionesTest {
                 """)).andExpect(status().isOk()).andExpect(jsonPath("$.multa").value(20));
         mvc.perform(post("/api/v1/sanciones/"+id+"/revocar").header("Authorization",token(admin))
                 .contentType("application/json").content("{\"motivo\":\"Error administrativo comprobado\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ANULADA"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("ANULADA"))
+                .andExpect(jsonPath("$.diasSuspension").value(0)).andExpect(jsonPath("$.multa").value(0));
         mvc.perform(get("/api/v1/sanciones/"+id+"/historial").header("Authorization",token(admin)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
         assertThat(sanciones.existeActivaPara(alumno.id(),LocalDate.of(2026,11,17))).isFalse();
         mvc.perform(get("/api/v1/avisos").header("Authorization",token(alumno)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.noLeidos").value(3));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.noLeidos").value(4));
     }
     @Test void multaPendienteBloqueaAunqueTermineLaSuspension() throws Exception {
         String id=crear();
@@ -198,5 +208,78 @@ class GestionManualSancionesTest {
         mvc.perform(get("/api/v1/catalogo/"+item)).andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(false));
         mvc.perform(post("/api/v1/catalogo/"+item+"/activar").header("Authorization",token(admin))).andExpect(status().isConflict());
         assertThat(prestamos.buscarPorId(p.id())).isPresent();
+    }
+
+    @Test void noSePuedeSancionarSinPrestamoNiInspeccion() throws Exception {
+        mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin))
+                .contentType("application/json").content(alta())).andExpect(status().isBadRequest());
+        var p=prestamo();
+        mvc.perform(post("/api/v1/sanciones").header("Authorization",token(admin)).contentType("application/json")
+                .content(alta().replace("\"motivo\"", "\"prestamoId\":\""+p.id().value()+"\",\"motivo\"")))
+                .andExpect(status().isConflict());
+        assertThat(sanciones.listarPorUsuario(alumno.id())).isEmpty();
+    }
+
+    @Test void reporteYSancionIncluyenPrestamoEInspeccion() throws Exception {
+        crear();
+        mvc.perform(get("/api/v1/sanciones").header("Authorization",token(alumno)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].prestamo.prestatario").value(alumno.nombreCompleto().value()))
+                .andExpect(jsonPath("$[0].prestamo.barcode").isNotEmpty())
+                .andExpect(jsonPath("$[0].prestamo.inspeccion.observaciones").value("Devolucion evaluada"));
+        mvc.perform(get("/api/v1/reportes/usuarios/"+alumno.id().value()).header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sanciones[0].prestamo.titulo").isNotEmpty());
+    }
+
+    @Test void auditoriaEsPrivadaYCorrelacionaOperacionConEventosSinCredenciales() throws Exception {
+        var p=prestamo();
+        var respuesta=mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion")
+                .header("Authorization",token(admin)).contentType("application/json")
+                .content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false}"))
+                .andExpect(status().isOk()).andExpect(header().exists("X-Operacion-Id")).andReturn().getResponse();
+        var correlacion=respuesta.getHeader("X-Operacion-Id");
+        mvc.perform(get("/api/v1/auditoria").header("Authorization",token(alumno))).andExpect(status().isForbidden());
+        String cuerpo=mvc.perform(get("/api/v1/auditoria").param("referencia",correlacion).header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(cuerpo).contains("OPERACION","EVENTO",admin.id().value().toString(),p.id().value().toString())
+                .doesNotContain(token(admin),"password","Authorization");
+        mvc.perform(get("/api/v1/auditoria").header("Authorization",token(admin)).param("pagina","-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test void historialDeDevolucionesConservaLaInspeccionYExigePersonal() throws Exception {
+        var p=prestamo();
+        mvc.perform(post("/api/v1/prestamos/"+p.id().value()+"/inspeccion-devolucion").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"estadoFisico\":\"DISPONIBLE\",\"accesoriosFaltantes\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/prestamos/devoluciones").header("Authorization",token(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(p.id().value().toString()))
+                .andExpect(jsonPath("$[0].inspeccion.recibidoPor").value(admin.nombreCompleto().value()));
+        mvc.perform(get("/api/v1/prestamos/devoluciones").header("Authorization",token(alumno)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test void revocarPermiteSolicitarYAprobarOtraReserva() throws Exception {
+        String id=crear();
+        mvc.perform(post("/api/v1/sanciones/"+id+"/revocar").header("Authorization",token(admin))
+                .contentType("application/json").content("{\"motivo\":\"Se deja sin efecto\"}")).andExpect(status().isOk());
+        var p=prestamos.listarPorPrestatario(alumno.id()).get(0);
+        var item=ejemplares.buscarPorId(p.ejemplarId()).orElseThrow().catalogoItemId();
+        var r=solicitarReserva.ejecutar(new com.biblioteca.reservations.application.command.SolicitarReservaCommand(
+                alumno.id(),item,LugarUso.EN_CAMPUS,ahora.plusSeconds(3600),ahora.plusSeconds(7200)));
+        assertThat(aprobarReserva.ejecutar(new com.biblioteca.reservations.application.command.AceptarReservaCommand(
+                admin.id(),r.id())).estado()).isEqualTo(com.biblioteca.reservations.domain.model.EstadoReserva.APROBADA);
+    }
+
+    @Test void unRollbackNoDejaEventosDeAuditoriaConfirmados() {
+        var referencia=new com.biblioteca.reservations.domain.vo.ReservaId(UUID.randomUUID());
+        var tx=new org.springframework.transaction.support.TransactionTemplate(transacciones);
+        tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        assertThatThrownBy(() -> tx.execute(status -> {
+            eventos.publicar(new com.biblioteca.reservations.domain.event.ReservaExpiradaEvent(
+                    referencia,new com.biblioteca.inventory.domain.vo.EjemplarId(UUID.randomUUID()),ahora));
+            throw new IllegalStateException("Cancelar la transaccion");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM auditoria WHERE detalle LIKE ?",Long.class,
+                "%"+referencia.value()+"%")).isZero();
     }
 }

@@ -10,5 +10,5 @@ public interface RegistroSancionesPort {
     record Cambio(UUID id, UUID operadorId, String accion, String motivo, String anterior, String posterior, Instant fecha) { }
     void registrar(SancionId sancion, UsuarioId actor, String accion, String motivo, String anterior, String posterior);
     List<Cambio> historial(SancionId id);
-    void resolverIncidencia(UUID prestamo);
+    void resolverIncidencia(UUID prestamo, UsuarioId actor);
 }

@@ -35,13 +35,16 @@ public class SancionController {
     private final ListarSancionesUseCase listar;
     private final com.biblioteca.infrastructure.security.AccesoHistorial acceso;
     private final com.biblioteca.penalties.application.usecase.GestionarSancionUseCase gestion;
+    private final com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles;
 
     public SancionController(ListarSancionesUseCase listar,
                                 com.biblioteca.infrastructure.security.AccesoHistorial acceso,
-                               com.biblioteca.penalties.application.usecase.GestionarSancionUseCase gestion) {
+                               com.biblioteca.penalties.application.usecase.GestionarSancionUseCase gestion,
+                               com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles) {
         this.listar = listar;
         this.acceso = acceso;
         this.gestion = gestion;
+        this.detalles = detalles;
     }
 
     @GetMapping
@@ -56,7 +59,7 @@ public class SancionController {
             id = actor.id();
         }
         return listar.ejecutar(id, estado).stream()
-                .map(SancionController::aResponse).toList();
+                .map(this::aResponse).toList();
     }
 
     @PostMapping("/{id}/cumplir")
@@ -117,12 +120,12 @@ public class SancionController {
             @jakarta.validation.constraints.Size(max=500) String observaciones,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=1000) String justificacion) { }
 
-    private static SancionResponse aResponse(Sancion sancion) {
+    private SancionResponse aResponse(Sancion sancion) {
         return new SancionResponse(sancion.id().value(), sancion.usuarioId().value(),
                 sancion.prestamoId() == null ? null : sancion.prestamoId().value(),
                 sancion.motivo(), sancion.diasSuspension(), sancion.multa().monto(),
                 sancion.multa().moneda(), sancion.fechaInicio(), sancion.fechaFin(),
-                sancion.estado(), sancion.observaciones(), sancion.multaPagada());
+                sancion.estado(), sancion.observaciones(), sancion.multaPagada(), detalles.consultar(sancion.prestamoId()));
     }
 
     public record SancionManualRequest(
@@ -145,6 +148,7 @@ public class SancionController {
             LocalDate fechaInicio,
             LocalDate fechaFin,
             EstadoSancion estado,
-            String observaciones, boolean multaPagada) {
+            String observaciones, boolean multaPagada,
+            com.biblioteca.circulation.application.usecase.ConsultarHistorialUseCase.Movimiento prestamo) {
     }
 }

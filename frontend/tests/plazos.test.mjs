@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 const source = await readFile(new URL('../src/utils/plazos.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
-const { validarPlazo, valorLima, instanteLima, finMaximo, permiteDomicilio, siguienteInicioReserva, diasSugeridosRetraso, esDiaHabil, configurarCierres } =
+const { validarPlazo, valorLima, instanteLima, finMaximo, permiteDomicilio, siguienteInicioReserva, diasSugeridosRetraso, esDiaHabil, configurarCierres, dentroDelHorarioDeRecogida } =
   await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 
 test('matriz de domicilio para los nueve pares de perfil y bien', () => {
@@ -25,6 +25,17 @@ test('matriz de domicilio para los nueve pares de perfil y bien', () => {
       assert.equal(finMaximo(inicio, 'DOMICILIO', perfil, tipo), fin)
     }
   }
+})
+
+test('recogida habilitada desde inicio hasta fin sin exigir una hora restante', () => {
+  const inicio = '2026-11-17T10:15:00-05:00'
+  const fin = '2026-11-17T12:15:00-05:00'
+  assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(inicio)-1), false)
+  assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(inicio)), true)
+  assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(inicio)+3600000), true)
+  assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(fin)-1), true)
+  assert.equal(dentroDelHorarioDeRecogida(inicio, fin, Date.parse(fin)), false)
+  assert.equal(dentroDelHorarioDeRecogida(null, fin, Date.parse(inicio)), false)
 })
 
 test('campus siempre mismo día entre 07 y 20, de una a trece horas', () => {

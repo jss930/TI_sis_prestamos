@@ -5,6 +5,8 @@ import EtiquetaEstado from '../components/EtiquetaEstado'
 import { api, mensajeDeError } from '../services/api'
 import type { CatalogoItem, Ejemplar, Historial as DatosHistorial, Usuario } from '../types'
 import CabeceraReporte from '../components/CabeceraReporte'
+import DetallePrestamo from '../components/DetallePrestamo'
+import Auditoria from '../components/Auditoria'
 import { unirRegistros } from '../utils/reportes'
 
 const VACIOS = { desde: '', hasta: '', estado: '', busqueda: '' }
@@ -83,6 +85,7 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
   }
 
   return <div className="historial-contenedor">
+    {administrador && <details className="no-imprimir"><summary>Consultar trazabilidad del sistema</summary><Auditoria usuarios={usuarios} /></details>}
     <form className="panel formulario historial-filtros no-imprimir" onSubmit={filtrar}>
       <h2>{administrador ? 'Consultar reportes' : 'Mi historial'}</h2>
       {administrador && <div className="campos dos">
@@ -166,8 +169,8 @@ function ContenidoHistorial({ reporte }: { reporte: DatosHistorial }) {
       </section>
       <section className="panel"><h3>Sanciones ({reporte.totalSanciones})</h3>
         {!reporte.sanciones.length ? <p>No hay sanciones para estos filtros.</p> : <div className="tabla-contenedor"><table>
-          <thead><tr><th>Persona</th><th>Motivo</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th></tr></thead>
-          <tbody>{reporte.sanciones.map((s) => <tr key={s.id}><td>{s.persona}</td><td>{s.motivo}</td><td>{s.inicio}</td><td>{s.fin}</td><td>{s.estado}</td><td>S/ {s.multa.toFixed(2)}</td><td>{s.observaciones || '—'}</td></tr>)}</tbody>
+          <thead><tr><th>Persona</th><th>Préstamo e inspección</th><th>Motivo</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th></tr></thead>
+          <tbody>{reporte.sanciones.map((s) => <tr key={s.id}><td>{s.persona}</td><td><DetallePrestamo prestamo={s.prestamo} expandido /></td><td>{s.motivo}</td><td>{s.diasSuspension}</td><td>{s.inicio}</td><td>{s.fin}</td><td>{s.estado}</td><td>S/ {s.multa.toFixed(2)}{s.multa > 0 && (s.multaPagada ? ' · Pagada' : ' · Pendiente')}</td><td>{s.observaciones || '—'}</td></tr>)}</tbody>
         </table></div>}
       </section>
       <footer><small>Reporte de operaciones registradas; no es una auditoría de cada cambio. Los datos históricos sin inspección se muestran como no registrados.</small></footer>

@@ -34,6 +34,11 @@ class PlazosReservasTest {
     @Autowired SolicitarReservaUseCase solicitar;
     @Autowired ReprogramarReservaUseCase reprogramar;
     @Autowired RegistrarPrestamoUseCase prestar;
+    @Autowired AceptarReservaUseCase aprobar;
+    @Autowired EntregarSolicitudUseCase entregar;
+    @Autowired com.biblioteca.circulation.domain.repository.PrestamoRepository prestamos;
+    @Autowired com.biblioteca.reservations.domain.repository.ReservaRepository reservas;
+    @Autowired com.biblioteca.penalties.domain.repository.SancionRepository sanciones;
     @MockBean Clock clock;
     Usuario alumno;
     Instant ahora = Instant.parse("2026-11-17T12:00:00Z");
@@ -86,5 +91,38 @@ class PlazosReservasTest {
         assertThatThrownBy(() -> prestar.ejecutar(new RegistrarPrestamoCommand(operador.id(), alumno.id(),
                 copia.id(), LugarUso.EN_CAMPUS, viernes, viernes.plus(Duration.ofHours(1)))))
                 .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(e.codigo()).isEqualTo("DIA_NO_HABIL"));
+    }
+
+    @Test void permiteRecogerDespuesDeUnaHoraYHastaAntesDelFinSinExtenderVencimiento() {
+        var operador=usuarios.guardar(Fixtures.bibliotecario());
+        var libro=catalogo.guardar(Fixtures.libro());
+        ejemplares.guardar(Fixtures.ejemplarDisponible(libro.id()));
+        var inicio=ahora.plusSeconds(3600);
+        var fin=inicio.plusSeconds(7200);
+        var r=solicitar.ejecutar(new SolicitarReservaCommand(alumno.id(),libro.id(),LugarUso.EN_CAMPUS,inicio,fin));
+        aprobar.ejecutar(new com.biblioteca.reservations.application.command.AceptarReservaCommand(operador.id(),r.id()));
+        assertThat(reservas.buscarPorId(r.id()).orElseThrow().fechaLimiteRetiro()).isEqualTo(fin);
+        when(clock.instant()).thenReturn(fin.minusSeconds(60));
+        var atendida=entregar.ejecutar(operador.id(),r.id());
+        var p=prestamos.buscarPorId(atendida.prestamoId()).orElseThrow();
+        assertThat(p.fechaHoraEntrega()).isEqualTo(fin.minusSeconds(60));
+        assertThat(p.fechaHoraVencimiento()).isEqualTo(fin);
+    }
+
+    @Test void noEntregaAntesDelInicioNiAlFinYExpiraSinSancion() {
+        var operador=usuarios.guardar(Fixtures.bibliotecario());
+        var libro=catalogo.guardar(Fixtures.libro());
+        ejemplares.guardar(Fixtures.ejemplarDisponible(libro.id()));
+        var inicio=ahora.plusSeconds(3600);
+        var fin=inicio.plusSeconds(3600);
+        var r=solicitar.ejecutar(new SolicitarReservaCommand(alumno.id(),libro.id(),LugarUso.EN_CAMPUS,inicio,fin));
+        aprobar.ejecutar(new com.biblioteca.reservations.application.command.AceptarReservaCommand(operador.id(),r.id()));
+        assertThatThrownBy(() -> entregar.ejecutar(operador.id(),r.id())).isInstanceOf(BusinessRuleException.class);
+        when(clock.instant()).thenReturn(fin);
+        assertThatThrownBy(() -> entregar.ejecutar(operador.id(),r.id())).isInstanceOf(BusinessRuleException.class);
+        var actual=reservas.buscarPorId(r.id()).orElseThrow();
+        assertThat(actual.expirar(fin)).isTrue();
+        assertThat(sanciones.listarPorUsuario(alumno.id())).isEmpty();
+        assertThat(prestamos.listarPorPrestatario(alumno.id())).isEmpty();
     }
 }

@@ -23,21 +23,36 @@ public final class PoliticaPlazoPrestamo {
 
     public static void validar(Instant inicio, Instant fin, LugarUso lugar,
                                PerfilPrestatario perfil, TipoItem tipo, PoliticaPrestamo politica) {
+        validar(inicio, fin, lugar, perfil, tipo, politica, MINIMO);
+    }
+
+    /** La recogida tardia conserva el fin reservado sin exigir otra hora completa. */
+    public static void validarRecogida(Instant inicio, Instant fin, LugarUso lugar,
+                                       PerfilPrestatario perfil, TipoItem tipo, PoliticaPrestamo politica) {
+        validar(inicio, fin, lugar, perfil, tipo, politica, Duration.ofNanos(1));
+    }
+
+    private static void validar(Instant inicio, Instant fin, LugarUso lugar,
+                                PerfilPrestatario perfil, TipoItem tipo, PoliticaPrestamo politica, Duration minimo) {
         Objects.requireNonNull(lugar, "El lugar de uso es obligatorio");
         if (lugar == LugarUso.DOMICILIO && !politica.permiteDomicilio(perfil, tipo)) {
             rechazar("DOMICILIO_NO_PERMITIDO", "Este bien solo se permite en campus para este perfil");
         }
         Duration maximo = lugar == LugarUso.EN_CAMPUS ? MAXIMO_CAMPUS
                 : Duration.ofDays(politica.diasPrestamo(perfil, tipo));
-        validarHorario(inicio, fin, lugar, maximo);
+        validarHorario(inicio, fin, lugar, maximo, minimo);
     }
 
     public static void validarHorario(Instant inicio, Instant fin, LugarUso lugar, Duration maximo) {
+        validarHorario(inicio, fin, lugar, maximo, MINIMO);
+    }
+
+    private static void validarHorario(Instant inicio, Instant fin, LugarUso lugar, Duration maximo, Duration minimo) {
         Objects.requireNonNull(inicio, "La fecha y hora inicial son obligatorias");
         Objects.requireNonNull(fin, "La fecha y hora final son obligatorias");
         Objects.requireNonNull(lugar, "El lugar de uso es obligatorio");
         Duration duracion = Duration.between(inicio, fin);
-        if (duracion.compareTo(MINIMO) < 0) {
+        if (duracion.compareTo(minimo) < 0) {
             rechazar("DURACION_PRESTAMO_INSUFICIENTE", "El plazo debe durar al menos una hora");
         }
         if (duracion.compareTo(maximo) > 0) {

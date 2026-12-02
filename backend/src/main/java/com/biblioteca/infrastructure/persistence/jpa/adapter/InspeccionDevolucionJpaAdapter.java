@@ -29,4 +29,9 @@ public class InspeccionDevolucionJpaAdapter implements InspeccionDevolucionRepos
         return repositorio.findAllByOrderByFechaDesc().stream().map(e -> new InspeccionDevolucion(
                 e.prestamoId, e.recibidoPorId, e.estadoFisico, e.accesoriosFaltantes, e.observaciones, e.fecha)).toList();
     }
+    @Override
+    public java.util.Optional<InspeccionDevolucion> buscarPorPrestamo(com.biblioteca.circulation.domain.vo.PrestamoId id) {
+        return repositorio.findById(id.value()).map(e -> new InspeccionDevolucion(
+                e.prestamoId, e.recibidoPorId, e.estadoFisico, e.accesoriosFaltantes, e.observaciones, e.fecha));
+    }
 }

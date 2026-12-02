@@ -143,6 +143,10 @@ public final class Sancion extends AggregateRoot<SancionId> {
                     "El motivo de anulacion es obligatorio");
         }
         estado = EstadoSancion.ANULADA;
+        diasSuspension = 0;
+        multa = MontoMulta.deSoles(java.math.BigDecimal.ZERO);
+        multaPagada = false;
+        fechaFin = fechaInicio;
     }
 
     public boolean estaVigente(LocalDate fecha) {

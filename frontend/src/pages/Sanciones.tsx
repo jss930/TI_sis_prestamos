@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Tabla, { type Columna } from '../components/Tabla'
 import EtiquetaEstado from '../components/EtiquetaEstado'
+import DetallePrestamo from '../components/DetallePrestamo'
 import { api, mensajeDeError } from '../services/api'
 import type { CambioSancion, DatosSancion, Incidencia, Sancion, Usuario } from '../types'
 import { dinero, etiquetaMotivo, fechaCorta, fechaHoraLima } from '../utils/format'
@@ -38,10 +39,10 @@ export default function Sanciones({ sanciones, usuarios, usuarioId, puedeGestion
       setForm(null); setAccion(null); setDescartando(null); setMensaje('Operación registrada correctamente.')
     } catch (e) { setError(mensajeDeError(e)) } finally { setOcupado(false) }
   }
-  function nueva(i?: Incidencia) {
+  function nueva(i: Incidencia) {
     setEditando(null); setAccion(null); setDescartando(null); setCambios(null); setJustificacion('')
-    setPersona(i?.usuarioId ?? usuarioId ?? ''); setPrestamo(i?.prestamoId ?? '')
-    setForm({ ...VACIA, diasSuspension: i?.diasSugeridos ?? 0, observaciones: i?.detalle.slice(0,500) ?? '' })
+    setPersona(i.usuarioId); setPrestamo(i.prestamoId)
+    setForm({ ...VACIA, diasSuspension: i.diasSugeridos, observaciones: i.detalle.slice(0,500) })
   }
   async function guardar(e: FormEvent) {
     e.preventDefault()
@@ -57,6 +58,7 @@ export default function Sanciones({ sanciones, usuarios, usuarioId, puedeGestion
   const columnas: Columna<Sancion>[] = [
     { clave: 'persona', titulo: 'PERSONA', render: (s) => usuarios.find((u) => u.id === s.usuarioId)?.nombreCompleto ?? s.usuarioId },
     { clave: 'motivo', titulo: 'MOTIVO', render: (s) => etiquetaMotivo(s.motivo) },
+    { clave: 'prestamo', titulo: 'PRÉSTAMO E INSPECCIÓN', render: (s) => <DetallePrestamo prestamo={s.prestamo} /> },
     { clave: 'suspension', titulo: 'SUSPENSIÓN', render: (s) => `${s.diasSuspension} día(s) · ${fechaCorta(s.fechaInicio)} → ${fechaCorta(s.fechaFin)}` },
     { clave: 'multa', titulo: 'MULTA', render: (s) => `${dinero(s.multa, s.moneda)}${s.multa > 0 ? s.multaPagada ? ' · Pago confirmado' : ' · Pendiente' : ''}` },
     { clave: 'estado', titulo: 'ESTADO', render: (s) => <EtiquetaEstado estado={s.estado} /> },
@@ -75,10 +77,11 @@ export default function Sanciones({ sanciones, usuarios, usuarioId, puedeGestion
     <p className="aviso">Las sanciones son manuales. El retraso de devolución superior a una hora solo genera una sugerencia; no recoger una reserva no se sanciona.</p>
     {error && <div role="alert" className="aviso error-aviso">{error}</div>}
     {mensaje && <div role="status" className="aviso correcto-aviso">{mensaje}</div>}
-    {puedeGestionar && <section className="panel"><div className="panel-titulo"><h2>Gestión de sanciones</h2><button className="boton primario" disabled={ocupado} onClick={() => nueva()}>+ Registrar sanción</button></div>
+    {puedeGestionar && <section className="panel"><div className="panel-titulo"><h2>Gestión de sanciones</h2></div>
+      <p>Aplica una sanción al recibir e inspeccionar un préstamo, o evalúa una de las incidencias siguientes. No se sanciona a personas sin préstamo.</p>
       <h3>Devoluciones pendientes de evaluación</h3>
       {!incidencias.length && <p>No hay incidencias pendientes.</p>}
-      {incidencias.map((i) => <article className="aviso" key={i.prestamoId}><strong>{i.persona}</strong><p>{i.detalle}</p>
+      {incidencias.map((i) => <article className="aviso" key={i.prestamoId}><strong>{i.persona}</strong><DetallePrestamo prestamo={i.prestamo} /><p>{i.detalle}</p>
         <p>Sugerencia: {i.diasSugeridos} día(s). La multa se decide manualmente.</p>
         <div className="acciones-fila"><button className="boton secundario" disabled={ocupado} onClick={() => nueva(i)}>Evaluar y sancionar</button>
           <button className="boton terciario" disabled={ocupado} onClick={() => { setDescartando(i); setForm(null); setAccion(null); setJustificacion('') }}>Resolver sin sanción</button></div>
@@ -87,7 +90,8 @@ export default function Sanciones({ sanciones, usuarios, usuarioId, puedeGestion
     {form && <form className="panel formulario" onSubmit={guardar}><fieldset disabled={ocupado}>
       <legend>{editando ? 'Modificar sanción activa' : 'Registrar sanción manual'}</legend>
       {!editando && <><label>Persona<select required disabled={!!prestamo} value={persona} onChange={(e) => setPersona(e.target.value)}><option value="">Selecciona una persona</option>{usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombreCompleto} · {u.email}</option>)}</select></label>
-        {prestamo && <p>Préstamo vinculado: {prestamo}</p>}</>}
+        {prestamo && <DetallePrestamo prestamo={incidencias.find((i) => i.prestamoId === prestamo)?.prestamo ?? null} />}</>}
+      {editando && <DetallePrestamo prestamo={editando.prestamo} />}
       <label>Motivo<select value={form.motivo} onChange={(e) => setForm({ ...form, motivo:e.target.value as DatosSancion['motivo'] })}><option value="RETRASO">Retraso</option><option value="DANO">Daño</option><option value="PERDIDA">Pérdida</option></select></label>
       <div className="campos dos"><label>Días de suspensión<input type="number" min="0" step="1" required value={form.diasSuspension} onChange={(e) => setForm({ ...form, diasSuspension:Number(e.target.value) })} /></label>
         <label>Multa manual (S/)<input type="number" min="0" max="9999999999.99" step="0.01" required value={form.multa} onChange={(e) => setForm({ ...form, multa:Number(e.target.value) })} /></label></div>
@@ -99,6 +103,7 @@ export default function Sanciones({ sanciones, usuarios, usuarioId, puedeGestion
       ? api.accionSancion(accion.sancion.id, accion.tipo, justificacion) : api.descartarIncidencia(descartando!.prestamoId, justificacion)) }}>
       <fieldset disabled={ocupado}><legend>{descartando ? 'Resolver incidencia sin sanción' : accion?.tipo === 'pago' ? 'Confirmar pago' : accion?.tipo === 'revocar' ? 'Revocar sanción' : 'Marcar sanción cumplida'}</legend>
         <label>Motivo / referencia de pago<textarea required maxLength={1000} value={justificacion} onChange={(e) => setJustificacion(e.target.value)} /></label>
+        {accion?.tipo === 'revocar' && <p className="aviso">Revocar deja los días y la multa en cero y elimina el bloqueo de esta sanción. Los valores originales y el motivo se conservan en el historial de cambios.</p>}
         <div className="acciones-fila"><button className="boton primario">Confirmar</button><button type="button" className="boton secundario" onClick={() => { setAccion(null); setDescartando(null) }}>Cancelar</button></div>
       </fieldset></form>}
     {cambios && <section className="panel"><h2>Historial de cambios</h2>{!cambios.length && <p>Sin cambios registrados; puede ser una sanción histórica.</p>}

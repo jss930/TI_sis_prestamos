@@ -239,12 +239,12 @@ class RegistrarPrestamoUseCaseTest {
     }
 
     @Test
-    void recogerTardeNoPermiteUnPrestamoMenorAUnaHora() {
-        assertThatThrownBy(() -> useCase.ejecutarProgramado(new RegistrarPrestamoCommand(
+    void recogerTardePermiteMenosDeUnaHoraSinExtenderVencimiento() {
+        var prestamo = useCase.ejecutarProgramado(new RegistrarPrestamoCommand(
                 bibliotecario.id(), alumno.id(), ejemplar.id(), LugarUso.EN_CAMPUS),
-                Fixtures.AHORA.minusSeconds(1800), Fixtures.AHORA.plusSeconds(1800)))
-                .isInstanceOfSatisfying(BusinessRuleException.class,
-                        ex -> assertThat(ex.codigo()).isEqualTo("DURACION_PRESTAMO_INSUFICIENTE"));
+                Fixtures.AHORA.minusSeconds(1800), Fixtures.AHORA.plusSeconds(1800));
+        assertThat(prestamo.fechaHoraEntrega()).isEqualTo(Fixtures.AHORA);
+        assertThat(prestamo.fechaHoraVencimiento()).isEqualTo(Fixtures.AHORA.plusSeconds(1800));
     }
 
     @Test

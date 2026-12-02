@@ -3,8 +3,10 @@
 ## Reglas actuales
 
 - No se ofrecen renovaciones. El contador historico se conserva en reportes.
-- Llegar tarde a recoger una reserva no genera sancion. Al inicio mas una hora,
-  la reserva aprobada expira sin multa.
+- Llegar tarde a recoger una reserva no genera sancion. Puede recogerse desde
+  el inicio hasta antes del fin reservado; al fin expira sin multa.
+- La recogida tardia conserva el vencimiento reservado, aunque reste menos de
+  una hora. No extiende el prestamo ni invade el horario de otra reserva.
 - La devolucion de un prestamo tiene una hora de tolerancia para la sugerencia
   de sancion. NO modifica el vencimiento ni elimina el bloqueo por vencidos.
 - Hasta 60 minutos: cero dias sugeridos. Mas de 60 y hasta 1500 minutos
@@ -17,7 +19,8 @@
 - Multas manuales en soles, con dos decimales, sin tarifa automatica.
 - Una sancion bloquea nuevas reservas y prestamos mientras quede suspension
   vigente o una multa pendiente. Pagar no termina la suspension.
-- Revocar conserva el registro. Cada cambio guarda operador, fecha, motivo
+- Revocar deja dias y multa en cero y elimina el bloqueo de esa sancion.
+  Conserva el registro. Cada cambio guarda operador, fecha, motivo
   y valores anteriores/posteriores. Las sanciones historicas pueden no tener
   auditoria anterior a esta funcionalidad.
 
@@ -35,7 +38,36 @@ sanciones y registra una sancion o resuelve sin sancion, con justificacion.
 No hay sanciones automaticas ni multas duplicadas por el evento de retraso.
 
 Solo se registra una sancion por prestamo; si necesita correccion, se modifica.
-Tambien se pueden registrar sanciones sin prestamo desde la gestion.
+Las sanciones nuevas requieren un prestamo devuelto y una inspeccion registrada.
+No se puede sancionar a una cuenta sin prestamo. Las sanciones historicas sin
+vinculo se identifican como tales, sin inventar un prestamo.
+Las incidencias y las sanciones muestran titulo, codigo de copia, prestatario,
+entrega, vencimiento, devolucion, personal e inspeccion. El reporte incluye
+estos datos aunque el prestamo no este en la pagina o rango visible.
+
+## Historial y trazabilidad
+
+En Prestamos > Devoluciones se consultan las recepciones e inspecciones
+paginadas, incluidas perdidas. No se borran movimientos.
+
+En Reportes > Consultar trazabilidad del sistema, solo administracion consulta
+las operaciones de escritura API (actor verificado por token, metodo, ruta,
+resultado HTTP, fecha y correlacion) y eventos de negocio publicados. Se puede
+buscar por referencia o ID. El encabezado X-Operacion-Id permite relacionar
+solicitud y eventos. Los eventos se guardan en la transaccion de negocio:
+un rollback no deja eventos confirmados. Los procesos internos se identifican
+sin inventar un operador.
+
+La bitacora HTTP se registra al terminar la solicitud, incluso si es rechazada;
+no reemplaza la auditoria antes/despues de sanciones. No almacena cuerpos HTTP,
+contrasenas, tokens ni parametros de consulta. El detalle de eventos contiene
+datos personales y solo se expone a administracion. La bitacora no reconstruye
+acciones anteriores ni registra lecturas; un fallo de su almacenamiento se
+registra en el log del servidor.
+
+V19 actualiza el plazo de reservas aprobadas, no revive expiradas, y conserva
+los valores antiguos de sanciones anuladas en sancion_revocacion_legado antes
+de ponerlos a cero. V20 crea la bitacora. Respaldar la base antes de migrar.
 
 ## Calendario
 

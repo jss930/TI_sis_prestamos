@@ -26,11 +26,14 @@ public class GestionarSancionUseCase {
     private final RegistroSancionesPort registro;
     private final AvisosPort avisos;
     private final Clock clock;
+    private final com.biblioteca.circulation.domain.repository.InspeccionDevolucionRepository inspecciones;
 
     public GestionarSancionUseCase(UsuarioRepository usuarios, PrestamoRepository prestamos, SancionRepository sanciones,
-            RegistrarSancionManualUseCase registrar, RegistroSancionesPort registro, AvisosPort avisos, Clock clock) {
+            RegistrarSancionManualUseCase registrar, RegistroSancionesPort registro, AvisosPort avisos, Clock clock,
+            com.biblioteca.circulation.domain.repository.InspeccionDevolucionRepository inspecciones) {
         this.usuarios=usuarios; this.prestamos=prestamos; this.sanciones=sanciones;
         this.registrar=registrar; this.registro=registro; this.avisos=avisos; this.clock=clock;
+        this.inspecciones=inspecciones;
     }
     public void exigirAcceso(UsuarioId actor) {
         var usuario = usuarios.buscarPorId(actor).orElseThrow(() -> new NotFoundException("Usuario", actor.value()));
@@ -40,6 +43,8 @@ public class GestionarSancionUseCase {
     public Sancion crear(RegistrarSancionManualCommand command) {
         exigirAcceso(command.operadorId());
         justificar(command.observaciones());
+        if (command.prestamoId() == null)
+            throw new DomainException("PRESTAMO_REQUERIDO", "Aplica la sancion desde una devolucion inspeccionada");
         if (command.diasSuspension() == 0 && command.multa().monto().signum() == 0)
             throw new DomainException("SANCION_VACIA", "Indica suspension o multa");
         // Mismo orden que la devolucion: prestamo antes de prestatario.
@@ -48,6 +53,12 @@ public class GestionarSancionUseCase {
                     .orElseThrow(() -> new NotFoundException("Prestamo", command.prestamoId().value()));
             if (!prestamo.prestatarioId().equals(command.usuarioId()))
                 throw new DomainException("PRESTAMO_AJENO", "El prestamo no pertenece a la persona");
+            if (prestamo.estado() == com.biblioteca.circulation.domain.model.EstadoPrestamo.ACTIVO
+                    || inspecciones.buscarPorPrestamo(prestamo.id()).isEmpty())
+                throw new BusinessRuleException("INSPECCION_REQUERIDA", "Primero registra la devolucion y su inspeccion");
+            if (command.motivo() == MotivoSancion.RETRASO
+                    && !prestamo.fechaHoraDevolucion().isAfter(prestamo.fechaHoraVencimiento().plusSeconds(3600)))
+                throw new BusinessRuleException("RETRASO_INSUFICIENTE", "El retraso no supera la hora de tolerancia");
             if (sanciones.existePorPrestamo(command.prestamoId()))
                 throw new BusinessRuleException("SANCION_DUPLICADA", "El prestamo ya tiene una sancion; modifica la existente");
         }
@@ -58,7 +69,7 @@ public class GestionarSancionUseCase {
         sancion.modificar(command.motivo(), command.diasSuspension(), command.multa(), command.observaciones());
         sanciones.guardar(sancion);
         registrarCambio(sancion, command.operadorId(), "REGISTRAR", command.observaciones(), "");
-        if (command.prestamoId() != null) registro.resolverIncidencia(command.prestamoId().value());
+        if (command.prestamoId() != null) registro.resolverIncidencia(command.prestamoId().value(), command.operadorId());
         return sancion;
     }
     public Sancion modificar(UsuarioId actor, SancionId id, MotivoSancion motivo, int dias, MontoMulta multa,
@@ -114,7 +125,7 @@ public class GestionarSancionUseCase {
             throw new DomainException("MOTIVO_REQUERIDO", "Indica una justificacion de hasta 1000 caracteres");
     }
     private static String resumen(Sancion s) {
-        return "Estado=" + s.estado() + "; motivo=" + s.motivo() + "; dias=" + s.diasSuspension()
+        return "Prestamo=" + s.prestamoId() + "; usuario=" + s.usuarioId() + "; Estado=" + s.estado() + "; motivo=" + s.motivo() + "; dias=" + s.diasSuspension()
                 + "; multa=" + s.multa().monto() + "; pagada=" + s.multaPagada()
                 + "; inicio=" + s.fechaInicio() + "; fin=" + s.fechaFin() + "; observaciones=" + s.observaciones();
     }

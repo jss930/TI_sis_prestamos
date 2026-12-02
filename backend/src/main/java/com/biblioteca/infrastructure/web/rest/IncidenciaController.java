@@ -18,10 +18,14 @@ public class IncidenciaController {
     private final AccesoHistorial acceso;
     private final GestionarSancionUseCase gestion;
     private final Clock clock;
-    public IncidenciaController(JdbcTemplate jdbc, AccesoHistorial acceso, GestionarSancionUseCase gestion, Clock clock) {
+    public IncidenciaController(JdbcTemplate jdbc, AccesoHistorial acceso, GestionarSancionUseCase gestion, Clock clock,
+            com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles) {
         this.jdbc=jdbc; this.acceso=acceso; this.gestion=gestion; this.clock=clock;
+        this.detalles=detalles;
     }
-    public record Incidencia(UUID prestamoId, UUID usuarioId, String persona, String detalle, int diasSugeridos) { }
+    private final com.biblioteca.circulation.application.usecase.DetallePrestamoUseCase detalles;
+    public record Incidencia(UUID prestamoId, UUID usuarioId, String persona, String detalle, int diasSugeridos,
+            com.biblioteca.circulation.application.usecase.ConsultarHistorialUseCase.Movimiento prestamo) { }
     @GetMapping
     public List<Incidencia> listar(@RequestHeader(value="Authorization", required=false) String token) {
         gestion.exigirAcceso(acceso.actor(token).id());
@@ -31,7 +35,8 @@ public class IncidenciaController {
                 JOIN usuarios u ON u.id=p.prestatario_id WHERE i.resuelta=FALSE ORDER BY i.fecha DESC
                 """, (r,n) -> new Incidencia(r.getObject("prestamo_id",UUID.class), r.getObject("prestatario_id",UUID.class),
                 r.getString("nombre_completo"), r.getString("detalle"), SugerenciaRetraso.dias(
-                r.getTimestamp("fecha_hora_vencimiento").toInstant(), r.getTimestamp("fecha_hora_devolucion").toInstant())));
+                r.getTimestamp("fecha_hora_vencimiento").toInstant(), r.getTimestamp("fecha_hora_devolucion").toInstant()),
+                detalles.consultar(new com.biblioteca.circulation.domain.vo.PrestamoId(r.getObject("prestamo_id",UUID.class)))));
     }
     @PostMapping("/{id}/descartar")
     public void descartar(@PathVariable UUID id, @RequestHeader(value="Authorization", required=false) String token,

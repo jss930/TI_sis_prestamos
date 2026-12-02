@@ -15,7 +15,6 @@ public final class PoliticaHorarioReserva {
     public static final Duration ANTICIPACION_MINIMA = Duration.ofMinutes(30);
     public static final Duration DURACION_MINIMA = Duration.ofHours(1);
     public static final Duration DURACION_MAXIMA = Duration.ofDays(5);
-    public static final Duration TOLERANCIA_RECOJO = Duration.ofHours(1);
     public static final Duration LIMITE_REPROGRAMACION = Duration.ofHours(1);
     public static final LocalTime APERTURA = LocalTime.of(7, 0);
     public static final LocalTime CIERRE = LocalTime.of(20, 0);

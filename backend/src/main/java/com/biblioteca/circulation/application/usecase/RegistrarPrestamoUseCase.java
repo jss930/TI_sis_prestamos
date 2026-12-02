@@ -189,12 +189,17 @@ public class RegistrarPrestamoUseCase {
             throw new BusinessRuleException("VENCIMIENTO_INVALIDO",
                     "La devolución prevista debe ser posterior a la entrega");
         }
-        if (Duration.between(entrega, finPrevisto).compareTo(Duration.ofHours(1)) < 0) {
+        if (reservasExcluidas == 0 && Duration.between(entrega, finPrevisto).compareTo(Duration.ofHours(1)) < 0) {
             throw new BusinessRuleException("DURACION_PRESTAMO_INSUFICIENTE",
                     "El prestamo debe durar al menos una hora");
         }
-        PoliticaPlazoPrestamo.validar(entrega, finPrevisto, command.lugarUso(),
-                prestatario.perfil(), item.tipo(), politica);
+        if (reservasExcluidas > 0) {
+            PoliticaPlazoPrestamo.validarRecogida(entrega, finPrevisto, command.lugarUso(),
+                    prestatario.perfil(), item.tipo(), politica);
+        } else {
+            PoliticaPlazoPrestamo.validar(entrega, finPrevisto, command.lugarUso(),
+                    prestatario.perfil(), item.tipo(), politica);
+        }
         PeriodoPrestamo periodo = new PeriodoPrestamo(
                 LocalDate.ofInstant(entrega, PoliticaPlazoPrestamo.ZONA),
                 LocalDate.ofInstant(finPrevisto, PoliticaPlazoPrestamo.ZONA));

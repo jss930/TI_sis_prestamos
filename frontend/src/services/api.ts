@@ -27,6 +27,9 @@ const API_BASE_URL = (
 ).replace(/\/+$/, '')
 
 const MENSAJES_POR_CODIGO: Record<string, string> = {
+  PRESTAMO_REQUERIDO: 'Aplica la sanción desde una devolución inspeccionada; debe quedar vinculada a un préstamo.',
+  INSPECCION_REQUERIDA: 'Primero registra la devolución y su inspección.',
+  RETRASO_INSUFICIENTE: 'El retraso no supera la hora de tolerancia; no corresponde sanción por retraso.',
   HORARIO_REQUERIDO: 'Selecciona la fecha y hora inicial y final.',
   DIA_NO_HABIL: 'Solo se atiende de lunes a viernes, sin feriados ni cierres institucionales.',
   ANTICIPACION_INSUFICIENTE: 'La reserva debe hacerse con al menos 30 minutos de anticipación.',
@@ -72,18 +75,20 @@ export class ApiError extends Error {
   readonly status: number
   readonly codigo: string
   readonly campos?: Record<string, string>
+  readonly operacionId?: string
 
-  constructor(status: number, codigo: string, mensaje: string, campos?: Record<string, string>) {
+  constructor(status: number, codigo: string, mensaje: string, campos?: Record<string, string>, operacionId?: string) {
     super(mensaje)
     this.name = 'ApiError'
     this.status = status
     this.codigo = codigo
     this.campos = campos
+    this.operacionId = operacionId
   }
 }
 
 export function mensajeDeError(error: unknown): string {
-  if (error instanceof ApiError) return error.message
+  if (error instanceof ApiError) return `${error.message}${error.operacionId ? ` Referencia: ${error.operacionId}` : ''}`
   if (error instanceof Error) return error.message
   return 'No se pudo completar la solicitud.'
 }
@@ -126,6 +131,7 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
       codigo,
       MENSAJES_POR_CODIGO[codigo] ?? detalle,
       problema?.campos,
+      respuesta.headers.get('X-Operacion-Id') ?? undefined,
     )
   }
 
@@ -133,6 +139,8 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  getAuditoria: (pagina = 0, referencia = '') => solicitar<import('../types').RegistroAuditoria[]>(`/auditoria?pagina=${pagina}&referencia=${encodeURIComponent(referencia)}`),
+  getDevoluciones: (pagina = 0) => solicitar<import('../types').Historial['prestamos']>(`/prestamos/devoluciones?pagina=${pagina}`),
   getAvisos: (pagina = 0) => solicitar<{ avisos: Aviso[]; noLeidos: number }>(`/avisos?pagina=${pagina}`),
   leerAviso: (id: string) => solicitar<void>(`/avisos/${id}/leer`, { method: 'POST' }),
   leerTodosAvisos: () => solicitar<void>('/avisos/leer-todos', { method: 'POST' }),

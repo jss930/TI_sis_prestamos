@@ -130,7 +130,9 @@ La administración concede o revoca permisos directamente a cada usuario.
 | Recurso seleccionado | Título, nunca una copia concreta |
 | Aprobación | Manual, solo administrador |
 | Lista de espera | No existe |
-| Recogida | Desde la hora inicial hasta 1 hora después |
+| Recogida | Desde el inicio hasta antes del fin reservado; puede quedar menos de una hora, sin extender el vencimiento |
+| Sanciones | Desde devolución inspeccionada, vinculadas al préstamo; revocar deja días y monto en cero y conserva auditoría |
+| Trazabilidad | Reportes incluye bitácora administrativa de escrituras y eventos; Préstamos incluye historial de devoluciones |
 | Si no recoge | La reserva expira sin sanción |
 | Reprogramación | Solo pendiente y hasta 1 hora antes del inicio |
 | Equipos | Alumno: solo campus; docente/administrativo: campus o domicilio (3 días) |
@@ -166,7 +168,7 @@ Administrador aprueba y el sistema asigna una copia
       ▼
 APROBADA
       │
-      ├── no recoge hasta una hora después ──► EXPIRADA
+      ├── no recoge antes del fin reservado ──► EXPIRADA (sin sanción)
       │
       ├── usuario cancela ────────────────────► CANCELADA
       │
