@@ -140,7 +140,7 @@ Ejemplar
 └── estado físico
 ```
 
-Estados principales: `DISPONIBLE`, `PRESTADO`, `DANADO`, `PERDIDO`, `EN_REVISION` y `BAJA`.
+Estados principales: `DISPONIBLE`, `RESERVADO`, `PRESTADO`, `DANADO`, `PERDIDO` y `BAJA`. Los estados de préstamo y reserva cambian automáticamente; los demás admiten cambios manuales con motivo desde Gestión del catálogo.
 
 ### `identity`
 
@@ -266,7 +266,7 @@ El final es exclusivo. Por eso una reserva que termina a las 11:00 no bloquea ot
 1. préstamos activos del ejemplar;
 2. reservas aprobadas del ejemplar.
 
-Una copia que está prestada hoy puede reservarse para después de su vencimiento. Una copia dañada, perdida, en revisión o de baja no puede programarse.
+Una copia que está prestada hoy puede reservarse para después de su vencimiento. Una copia dañada, perdida o de baja no puede programarse.
 
 ### Carrera por la última copia
 

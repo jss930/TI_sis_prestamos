@@ -56,7 +56,7 @@ Una copia puede programarse cuando su estado físico lo permite y no existe un p
 solapamiento = inicioA < finB AND inicioB < finA
 ```
 
-Una copia prestada en este momento puede reservarse para después de su vencimiento. Una copia dañada, perdida, en revisión o de baja no se programa.
+Una copia prestada en este momento puede reservarse para después de su vencimiento. Una copia dañada, perdida o de baja no se programa.
 
 No existe lista de espera. Si ninguna copia puede cubrir todo el intervalo, la solicitud se rechaza.
 
