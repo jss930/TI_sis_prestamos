@@ -18,7 +18,7 @@ export default function MisPrestamos({ prestamos, catalogo, ejemplares }: {
   ]
   return <section className="panel">
     <div className="panel-titulo"><div><h2>Mis préstamos activos</h2><p>{filas.length} pendientes de devolución. Los préstamos no admiten renovación.</p></div>
-      <Link className="boton secundario" to="/mi-actividad?tab=historial">Ver historial y reporte</Link></div>
+      <Link className="boton secundario" to="/mi-actividad?tab=historial">Ver historial</Link></div>
     <Tabla filas={filas} columnas={columnas} vacio="No tienes préstamos activos" />
   </section>
 }

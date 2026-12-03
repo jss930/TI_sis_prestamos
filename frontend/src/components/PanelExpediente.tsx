@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { contextoRetorno } from '../utils/retorno'
 import { useExpediente } from '../hooks/useExpediente'
 import { api, mensajeDeError } from '../services/api'
 import type { CambioSancion, Historial, Sancion } from '../types'
@@ -20,6 +21,7 @@ const VACIO: Contenido = { prestamo: null, sanciones: [], sancion: null, cambios
 /** Un unico panel contextual: cambiar de seccion no apila dialogos. */
 export default function PanelExpediente({ puedeGestionar }: { puedeGestionar: boolean }) {
   const { actual, abrir, cerrar } = useExpediente()
+  const location = useLocation()
   const tipo = actual?.tipo
   const id = actual?.id
   const [contenido, setContenido] = useState<Contenido>(VACIO)
@@ -47,7 +49,7 @@ export default function PanelExpediente({ puedeGestionar }: { puedeGestionar: bo
   }, [tipo,id,revision])
   if (!actual) return null
   const { prestamo: p, sancion: s } = contenido
-  const titulos = { prestamo: 'Detalle del préstamo', inspeccion: 'Detalle de inspección', historial: 'Historial del préstamo', sancion: 'Decisión y auditoría' }
+  const titulos = { prestamo: 'Detalle del préstamo', inspeccion: 'Detalle de inspección', historial: 'Historial del préstamo', sancion: 'Decisión' }
   return <PanelLateral titulo={titulos[actual.tipo]} cerrar={cerrar}>
     {cargando ? <EstadoCarga mensaje="Consultando expediente…" tipo="detalle" /> : error ? <div role="alert" className="aviso error-aviso">{error}
       <button className="boton secundario" onClick={() => setRevision(revision+1)}>Reintentar</button></div> : <>
@@ -69,7 +71,7 @@ export default function PanelExpediente({ puedeGestionar }: { puedeGestionar: bo
       </section><HistorialSancion cambios={contenido.cambios} />
         {puedeGestionar && <Link className="boton secundario" to={`/sanciones?sancion=${s.id}`}>Gestionar esta sanción →</Link>}
       </>}
-      {p && <footer className="pie-expediente"><Link className="boton secundario" to={`/prestamos/${p.id}`}><Icono nombre="historial" />Abrir página completa del préstamo</Link>
+      {p && <footer className="pie-expediente"><Link className="boton secundario" to={`/prestamos/${p.id}`} state={contextoRetorno(location)}><Icono nombre="historial" />Ver préstamo</Link>
       </footer>}
     </>}
   </PanelLateral>

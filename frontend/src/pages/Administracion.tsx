@@ -17,7 +17,7 @@ export default function Administracion({ datos, permisos }: {
       <article className="panel"><h2>Políticas de préstamo</h2>
         <p>Se comprueban la habilitación de la cuenta, las sanciones, la disponibilidad y los límites de préstamo antes de cada entrega.</p>
         <p>Las reservas futuras requieren aprobación manual del administrador y no pueden superponerse sobre la misma copia.</p>
-        <p>Los ejemplares dañados, perdidos o en revisión no están disponibles para nuevos préstamos.</p>
+        <p>Los ejemplares dañados, perdidos o dados de baja no están disponibles para nuevos préstamos.</p>
       </article>
     </section>
   </>

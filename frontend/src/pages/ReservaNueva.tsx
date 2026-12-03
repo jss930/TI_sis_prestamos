@@ -139,8 +139,8 @@ export default function ReservaNueva({ itemId, catalogo, perfil, reservar }: Pro
             <h2>Revisa tu reserva</h2>
             <dl className="resumen-confirmacion">
               <div><dt>Título</dt><dd>{item.titulo}</dd></div>
-              <div><dt>Inicio (Lima)</dt><dd>{datos.inicio.replace('T', ' ')}</dd></div>
-              <div><dt>Fin (Lima)</dt><dd>{datos.fin.replace('T', ' ')}</dd></div>
+              <div><dt>Inicio</dt><dd>{datos.inicio.replace('T', ' ')}</dd></div>
+              <div><dt>Fin</dt><dd>{datos.fin.replace('T', ' ')}</dd></div>
               <div><dt>Uso</dt><dd>{datos.lugar === 'DOMICILIO' ? 'A domicilio' : 'En campus'}</dd></div>
             </dl>
             <div className="aviso">La administración revisará la solicitud y asignará una copia disponible.</div>

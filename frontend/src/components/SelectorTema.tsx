@@ -7,6 +7,6 @@ export default function SelectorTema() {
   return <button className="selector-tema" type="button" onClick={alternarTema}
     aria-label={`Cambiar a ${etiqueta.toLowerCase()}`} title={`Cambiar a ${etiqueta.toLowerCase()}`}>
     <Icono nombre={tema === 'oscuro' ? 'sol' : 'luna'} />
-    <span className="nav-texto">{etiqueta}</span>
+    <span className="nav-texto">Apariencia</span>
   </button>
 }

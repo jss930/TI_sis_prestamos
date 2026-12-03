@@ -24,7 +24,7 @@ export default function CamposSancion({ valor, cambiar, sinImportes = false }: {
         onChange={(e) => cambiar({ ...valor, multa: Number(e.target.value) })} /></label>}
     </div>}
     {!sinImportes && !valor.diasSuspension && !valor.multa && <p className="nota-informativa">Advertencia documentada: no bloquea reservas ni genera deuda.</p>}
-    <label>Observaciones y fundamento<textarea required rows={3} maxLength={500} value={valor.observaciones}
+    <label>Fundamento<textarea required rows={3} maxLength={500} value={valor.observaciones}
       onChange={(e) => cambiar({ ...valor, observaciones: e.target.value })} placeholder="Explica qué ocurrió y el fundamento de tu decisión." /></label>
   </>
 }

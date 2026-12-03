@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { Pagina, PermisoOperativo, RolAcceso, Sesion } from '../types'
 import Icono from './Icono'
 import SelectorTema from './SelectorTema'
@@ -15,33 +16,52 @@ interface Props {
   rolAcceso?: RolAcceso
   esPersonal?: boolean
   cuentaValidada?: boolean
-  avisosNoLeidos?: number
 }
 
 export default function BarraLateral({ pagina, cambiarPagina, cerrarSesion, sesion,
-  soloCatalogo = false, permisos = [], rolAcceso, cuentaValidada = true, avisosNoLeidos = 0 }: Props) {
-  const enAtencion = pagina === 'reservas' || pagina === 'prestamos'
-  const [atencionAbierta, setAtencionAbierta] = useState(enAtencion)
+  soloCatalogo = false, permisos = [], rolAcceso, cuentaValidada = true }: Props) {
   const [comprimida, setComprimida] = useState(() => localStorage.getItem('biblioteca_menu_compacto') === 'true')
+  const location = useLocation()
+  const navegar = useNavigate()
+  const [actividadAbierta, setActividadAbierta] = useState(pagina === 'actividad')
+  useEffect(() => { if (pagina === 'actividad') setActividadAbierta(true) }, [pagina])
   useEffect(() => {
     document.documentElement.dataset.menu = comprimida ? 'compacto' : 'abierto'
     localStorage.setItem('biblioteca_menu_compacto', String(comprimida))
     return () => { delete document.documentElement.dataset.menu }
   }, [comprimida])
-  useEffect(() => { if (enAtencion) setAtencionAbierta(true) }, [enAtencion])
   const opciones = opcionesNavegacion(permisos, cuentaValidada, soloCatalogo)
   const textos: Partial<Record<Pagina, string>> = {
-    resumen: 'Resumen', catalogo: 'Catálogo', reservas: 'Reservas', prestamos: 'Préstamos y devoluciones',
-    personas: 'Personas', historial: 'Reportes', actividad: 'Mi actividad',
-    sanciones: 'Gestión de sanciones', avisos: 'Avisos',
+    resumen: 'Inicio', catalogo: 'Catálogo', reservas: 'Reservas', prestamos: 'Préstamos',
+    personas: 'Usuarios', historial: 'Reportes', actividad: 'Mi actividad',
+    sanciones: 'Sanciones', avisos: 'Avisos',
   }
   function opcion(id: Pagina) {
-    return <button key={id} aria-label={textos[id]} title={textos[id]} type="button"
-      aria-current={pagina === id ? 'page' : undefined} className={pagina === id ? 'activo' : ''}
+    const activo = pagina === id
+    const texto = textos[id]
+    const icono = id === 'historial' ? 'reportes' : id
+    return <button key={id} aria-label={texto} title={texto} type="button"
+      aria-current={activo ? 'page' : undefined} className={activo ? 'activo' : ''}
       onClick={() => cambiarPagina(id)}>
-      <span className="nav-icono"><Icono nombre={id === 'actividad' ? 'mis-prestamos' : id} /></span><span className="nav-texto">{textos[id]}</span>{id === 'avisos' && avisosNoLeidos > 0 && <b className="nav-contador" aria-label={`${avisosNoLeidos} no leídos`}>{avisosNoLeidos}</b>}
+      <span className="nav-icono"><Icono nombre={icono} /></span><span className="nav-texto">{texto}</span>
     </button>
   }
+  function actividad() {
+    const tab = location.pathname === '/mis-reservas' ? 'reservas' : location.pathname === '/mis-prestamos' ? 'prestamos' : new URLSearchParams(location.search).get('tab') ?? 'prestamos'
+    return <div className="nav-grupo">
+      <button type="button" className={pagina === 'actividad' ? 'activo' : ''} title="Mi actividad" aria-label="Mi actividad"
+        aria-expanded={actividadAbierta && !comprimida} aria-controls="nav-actividad" onClick={() => {
+          if (comprimida) { setComprimida(false); setActividadAbierta(true) }
+          else setActividadAbierta((v) => !v)
+        }}><span className="nav-icono"><Icono nombre="actividad" /></span><span className="nav-texto">Mi actividad</span><span className="nav-texto nav-chevron"><Icono nombre="desplegar" /></span></button>
+      <div id="nav-actividad" className="nav-submenu nav-actividad" hidden={!actividadAbierta || comprimida}>
+        {[['reservas', 'Reservas'], ['prestamos', 'Préstamos'], ['historial', 'Historial']].map(([id, texto]) => <button key={id} type="button"
+          className={pagina === 'actividad' && tab === id ? 'activo' : ''} aria-current={pagina === 'actividad' && tab === id ? 'page' : undefined}
+          title={`Mi actividad: ${texto}`} onClick={() => navegar(`/mi-actividad?tab=${id}`)}><span className="nav-texto">{texto}</span></button>)}
+      </div>
+    </div>
+  }
+  const gestion = (['reservas', 'prestamos', 'sanciones', 'personas'] as Pagina[]).filter((id) => opciones.includes(id))
   return <aside className={`barra-lateral${comprimida ? ' comprimida' : ''}`}>
     <div className="cabecera-navegacion">
       <div className="marca marca-escuela" role="img" aria-label="Escuela Profesional de Ciencia de la Computación · UNSA">
@@ -50,25 +70,24 @@ export default function BarraLateral({ pagina, cambiarPagina, cerrarSesion, sesi
       </div>
       <button className="boton-icono alternar-menu" type="button" title={comprimida ? 'Expandir navegación' : 'Contraer navegación'} aria-label={comprimida ? 'Expandir navegación' : 'Contraer navegación'} aria-expanded={!comprimida} onClick={() => setComprimida(!comprimida)}><Icono nombre={comprimida ? 'menu' : 'contraer'} /></button>
     </div>
-    <p className="nav-etiqueta">EXPLORAR</p>
     <nav aria-label="Navegación principal">
-      {opciones.filter((id) => ['resumen', 'catalogo'].includes(id)).map(opcion)}
-      {opciones.some((id) => ['reservas', 'prestamos'].includes(id)) && <div className="nav-grupo">
-        <button type="button" className="nav-grupo-titulo" aria-expanded={atencionAbierta} aria-controls="nav-atencion"
-           onClick={() => setAtencionAbierta((v) => !v)} title="Mostrar u ocultar Atención"><span className="nav-icono"><Icono nombre="prestamos" /></span><span className="nav-texto">Atención</span><b className="nav-texto nav-chevron" aria-hidden="true"><Icono nombre="contraer" /></b></button>
-        <div id="nav-atencion" className="nav-submenu" hidden={!atencionAbierta}>
-          {opciones.filter((id) => ['reservas', 'prestamos'].includes(id)).map(opcion)}
-        </div>
+      <div className="nav-seccion"><p className="nav-etiqueta">EXPLORAR</p>
+        {opciones.filter((id) => ['resumen', 'catalogo'].includes(id)).map(opcion)}
+      </div>
+      {gestion.length > 0 && <div className="nav-seccion"><p className="nav-etiqueta">GESTIONAR</p>{gestion.map(opcion)}</div>}
+      {(opciones.includes('historial') || opciones.includes('actividad')) && <div className="nav-seccion">
+        {gestion.length > 0 && <p className="nav-etiqueta">CONSULTAR</p>}
+        {opciones.includes('historial') && opcion('historial')}
+        {opciones.includes('actividad') && actividad()}
       </div>}
-      {opciones.filter((id) => ['personas', 'sanciones', 'historial', 'actividad', 'avisos'].includes(id)).map(opcion)}
     </nav>
     <div className="pie-navegacion">
       <SelectorTema />
       {!soloCatalogo && <button className={`usuario-mini acceso-cuenta${pagina === 'mi-cuenta' ? ' cuenta-activa' : ''}`}
-        type="button" aria-label="Mi cuenta" title="Ver mi cuenta" aria-current={pagina === 'mi-cuenta' ? 'page' : undefined}
+        type="button" aria-label="Mi cuenta" title={`Mi cuenta · ${rolAcceso ?? 'Cuenta institucional'}`} aria-current={pagina === 'mi-cuenta' ? 'page' : undefined}
         onClick={() => cambiarPagina('mi-cuenta')}>
         <span className="avatar">{iniciales(sesion.nombre)}</span>
-        <span className="usuario-datos"><strong>{sesion.nombre}</strong><small>{rolAcceso ?? 'Cuenta institucional'}</small></span>
+        <span className="usuario-datos"><strong>Mi cuenta</strong><small>{sesion.nombre}</small></span>
       </button>}
       <button aria-label="Cerrar sesión" title="Cerrar sesión" className="cerrar" onClick={cerrarSesion} type="button"><Icono nombre="salir" /><span className="nav-texto">Cerrar sesión</span></button>
     </div>

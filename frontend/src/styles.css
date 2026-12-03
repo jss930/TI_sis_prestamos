@@ -720,3 +720,95 @@ html[data-menu=compacto] .aplicacion { grid-template-columns: 88px minmax(0,1fr)
   :root { color-scheme:light!important; }
   .selector-tema { display:none; }
 }
+
+/* Gestión contextual: menos destinos de navegación, más información en su lugar. */
+.accesos-cabecera { display:flex; justify-content:flex-end; margin-bottom:18px; }
+.acceso-avisos { display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:8px 14px; border:1px solid var(--borde); border-radius:14px; background:var(--superficie,#fff); color:var(--texto); text-decoration:none; font-size:13px; font-weight:600; }
+.acceso-avisos:hover,.acceso-avisos.activo { border-color:var(--marca); background:var(--azul-100); }
+.acceso-avisos .nav-contador { min-width:24px; text-align:center; padding:3px 6px; background:var(--lima-logo); color:#06294f; border-radius:8px; font-size:11px; }
+.titulo-catalogo { text-align:left; font-weight:700; padding:4px 0; }
+.titulo-con-accion { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
+.titulo-con-accion h1 { margin-right:0; }
+.titulo-con-accion .editar-titulo { flex-shrink:0; width:44px; height:44px; }
+.barra-lateral .nav-seccion { display:grid; gap:4px; min-width:0; }
+.barra-lateral .nav-seccion + .nav-seccion { margin-top:16px; }
+.barra-lateral:not(.comprimida) .nav-etiqueta { display:block; margin:8px 0 4px; font-size:9px; letter-spacing:1.8px; }
+.barra-lateral nav button.activo::after,.barra-lateral.comprimida nav button.activo::after { display:none; }
+.barra-lateral .nav-chevron { margin-left:auto; width:18px; flex:0 0 18px; }
+.barra-lateral .nav-grupo>button[aria-expanded=false] .nav-chevron { transform:rotate(0); }
+.barra-lateral .nav-grupo>button[aria-expanded=true] .nav-chevron { transform:rotate(180deg); }
+.barra-lateral .nav-actividad:not([hidden]) { margin:6px 0 0 24px; padding-left:12px; border-left:1px solid #ffffff30; gap:2px; }
+.barra-lateral .nav-actividad button { min-height:36px; padding-block:8px; }
+.barra-lateral .nav-actividad button .nav-texto { font-size:12px; }
+@media (max-width:900px) {
+  .barra-lateral .nav-seccion { flex:1 1 160px; align-content:start; }
+  .barra-lateral .nav-seccion + .nav-seccion { margin-top:0; }
+  .barra-lateral.comprimida .nav-seccion { display:flex; flex:0 1 auto; flex-wrap:wrap; align-items:flex-start; gap:6px; }
+  .barra-lateral.comprimida .nav-seccion + .nav-seccion { margin-left:6px; }
+  .barra-lateral .nav-actividad:not([hidden]) { display:grid; margin-left:12px; }
+}
+.lista-ejemplares { list-style:none; padding:0; display:grid; gap:16px; margin:20px 0; }
+.lista-ejemplares>li { border:1px solid var(--borde); border-radius:16px; padding:20px; background:var(--superficie,#fff); min-width:0; }
+.lista-ejemplares>li.seleccionado { border-color:var(--marca); }
+.lista-ejemplares .panel-titulo { margin-bottom:12px; align-items:center; }
+.nota-ejemplar { overflow-wrap:anywhere; white-space:pre-wrap; }
+.editar-ejemplar { border-top:1px solid var(--borde); margin-top:18px; padding-top:14px; }
+.editar-ejemplar fieldset { margin:0; padding:0; border:0; min-width:0; }
+.editar-ejemplar legend { font-size:14px; font-weight:700; padding-top:8px; }
+.gestion-ejemplares>p { max-width:80ch; }
+.panel-lateral .detalle-persona { margin:0; }
+.panel-lateral .detalle-persona .permisos-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.panel-lateral .detalle-persona .permisos-grid label { margin:0; min-width:0; align-items:flex-start; font-size:12px; }
+.panel-lateral .detalle-persona fieldset { min-width:0; border:1px solid var(--borde); border-radius:14px; margin:18px 0; padding:18px; }
+.panel-lateral .detalle-persona .panel-titulo { align-items:flex-start; }
+.panel-lateral .detalle-persona h2 { font-size:20px; overflow-wrap:anywhere; }
+.lista-configuracion { list-style:none; padding:0; margin:20px 0; }
+.lista-configuracion>li { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:20px 0; border-bottom:1px solid var(--borde); }
+.lista-configuracion>li>div { min-width:0; }
+.lista-configuracion p { margin:6px 0 0; font-size:13px; overflow-wrap:anywhere; }
+.lista-configuracion .acciones-fila { flex-wrap:wrap; justify-content:flex-end; }
+.calendario-gestion { margin-top:24px; padding-top:24px; border-top:1px solid var(--borde); }
+.calendario-gestion .selector-anio { max-width:160px; display:grid; gap:8px; margin:20px 0; }
+.calendario-gestion .selector-anio select { border:1px solid var(--borde); border-radius:10px; padding:10px 12px; background:var(--superficie,#fff); color:var(--texto); font:inherit; }
+.calendario-gestion fieldset { min-width:0; border:1px solid var(--borde); border-radius:14px; padding:18px; }
+.calendario-gestion summary { cursor:pointer; font-weight:600; padding:14px 0; }
+
+/* Bandejas: localizar un prestamo sin convertir cada fila en una ficha completa. */
+.filtros-bandeja-prestamos { display:grid; grid-template-columns:minmax(220px,1fr) minmax(130px,180px) minmax(130px,180px); gap:16px; margin-bottom:20px; }
+.filtros-bandeja-prestamos.formulario label { margin:0; }
+.tabla-prestamos table { width:100%; min-width:650px; table-layout:auto; }
+.tabla-prestamos th { padding:13px 16px; background:#f1f5f9; font-size:12px; letter-spacing:.2px; text-transform:none; white-space:nowrap; }
+.tabla-prestamos td { padding:14px 16px; font-size:13px; line-height:1.45; vertical-align:middle; border-bottom:1px solid var(--borde); }
+.tabla-prestamos tbody tr { background:transparent; }
+.tabla-prestamos tbody tr:hover { background:#f6f9fc; }
+.tabla-prestamos tbody tr[aria-selected=true] { background:#e4effa; }
+.tabla-prestamos .columna-recurso { min-width:190px; max-width:310px; }
+.tabla-prestamos .columna-usuario { min-width:145px; max-width:220px; }
+.tabla-prestamos .columna-fecha { min-width:115px; white-space:nowrap; }
+.tabla-prestamos .columna-estado { min-width:95px; }
+.tabla-prestamos .columna-accion { min-width:115px; }
+.recurso-prestamo,.estado-prestamo,.fecha-prestamo { display:grid; gap:4px; }
+.recurso-prestamo strong,.nombre-prestamo { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.recurso-prestamo small,.fecha-prestamo small,.estado-prestamo small { color:var(--texto-2,#5b6d80); font-size:11px; }
+.estado-prestamo { justify-items:start; }
+.tabla-prestamos .etiqueta { font-size:11px; padding:4px 9px; }
+.tabla-prestamos .boton { font-size:12px; min-height:36px; padding:7px 10px; }
+.acciones-prestamo { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.paginacion-prestamos { margin-top:16px; font-size:12px; }
+.paginacion-prestamos>div { display:flex; gap:5px; }
+.paginacion-prestamos .boton { min-width:36px; min-height:36px; padding:6px 10px; }
+:root[data-tema=oscuro] .tabla-prestamos th { background:var(--hundido); }
+:root[data-tema=oscuro] .tabla-prestamos tbody tr:hover { background:#ffffff06; }
+:root[data-tema=oscuro] .tabla-prestamos tbody tr[aria-selected=true] { background:#203e61; }
+@media (max-width:700px) {
+  .filtros-bandeja-prestamos { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .filtros-bandeja-prestamos>label:first-child { grid-column:1/-1; }
+  .paginacion-prestamos { flex-wrap:wrap; justify-content:center; gap:12px; }
+}
+@media (max-width:600px) {
+  .lista-configuracion>li { align-items:flex-start; flex-direction:column; gap:12px; }
+  .lista-configuracion .acciones-fila { justify-content:flex-start; }
+  .panel-lateral .detalle-persona .permisos-grid { grid-template-columns:minmax(0,1fr); }
+  .lista-ejemplares>li { padding:16px; }
+  .calendario-gestion fieldset { padding:12px; }
+}

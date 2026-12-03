@@ -140,6 +140,10 @@ async function solicitar<T>(ruta: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  getBandejaPrestamos: (filtros: { vista: string; estado: string; modalidad: string; busqueda: string; pagina: number }) =>
+    solicitar<import('../types').BandejaPrestamos>(`/prestamos/bandeja?${new URLSearchParams({
+      ...filtros, pagina: String(filtros.pagina), tamano: '10',
+    })}`),
   getBandejaSanciones: (vista = 'ACTIVAS', pagina = 0, busqueda = '', usuarioId?: string, prestamoId?: string) => {
     const p = new URLSearchParams({ vista, pagina: String(pagina), busqueda })
     if (usuarioId) p.set('usuarioId', usuarioId)
@@ -264,6 +268,10 @@ export const api = {
     }),
 
   // Inventario
+  cambiarEstadoEjemplar: (id: string, estadoFisico: EstadoFisico, motivo: string) =>
+    solicitar<Ejemplar>(`/inventario/ejemplares/${id}/estado`, {
+      method: 'PATCH', body: JSON.stringify({ estadoFisico, motivo }),
+    }),
   crearEjemplar: (ejemplar: NuevoEjemplar) =>
     solicitar<Ejemplar>('/inventario/ejemplares', {
       method: 'POST',

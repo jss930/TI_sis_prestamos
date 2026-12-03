@@ -10,6 +10,6 @@ export default function CabeceraReporte({ titulo, desde, hasta, generadoEn, chil
     <h2>{titulo}</h2>
     {children}
     <p>Período consultado: {descripcionPeriodo(desde, hasta)}</p>
-    <small>Generado: {fechaHoraLima(generadoEn)} (Lima). Los indicadores corresponden a todos los registros filtrados.</small>
+    <small>Generado: {fechaHoraLima(generadoEn)}. Los indicadores corresponden a todos los registros filtrados.</small>
   </header>
 }

@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import PanelLateral from '../components/PanelLateral'
+import { useVistaLista } from '../hooks/useVistaLista'
+import { contextoRetorno } from '../utils/retorno'
 import Tabla, { type Columna } from '../components/Tabla'
 import EtiquetaEstado from '../components/EtiquetaEstado'
 import { mensajeDeError } from '../services/api'
@@ -34,24 +38,13 @@ const FILTROS: Array<{ id: EstadoReserva | 'TODAS'; titulo: string }> = [
 export default function Reservas({ reservas, usuarios, catalogo, ejemplares, prestamos,
   operadorId, puedeEntregar, aceptarReserva, denegarReserva, entregarSolicitud }: Props) {
   const ahora = useAhora()
-  const [filtro, setFiltro] = useState<EstadoReserva | 'TODAS'>('SOLICITADA')
-  const [busqueda, setBusqueda] = useState('')
-  const detalleRef = useRef<HTMLHeadingElement>(null)
-  const [revisionDetalle, setRevisionDetalle] = useState(0)
-  const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
+  const location = useLocation()
+  const [{ estado: filtro, busqueda, reserva: seleccionadaId }, cambiarVista] = useVistaLista({ estado: 'SOLICITADA' as EstadoReserva | 'TODAS', busqueda: '', reserva: '' })
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [procesando, setProcesando] = useState(false)
   const seleccionada = reservas.find((reserva) => reserva.id === seleccionadaId)
-  useEffect(() => {
-    if (!seleccionadaId || !detalleRef.current) return
-    detalleRef.current.focus({ preventScroll: true })
-    detalleRef.current.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      block: 'start',
-    })
-  }, [seleccionadaId, revisionDetalle])
 
   const consulta = busqueda.trim().toLocaleLowerCase('es')
   const visibles = reservas.filter((reserva) =>
@@ -99,33 +92,33 @@ export default function Reservas({ reservas, usuarios, catalogo, ejemplares, pre
     { clave: 'estado', titulo: 'ESTADO', render: (r) => <EtiquetaEstado estado={r.estado} /> },
     { clave: 'accion', titulo: 'ACCIÓN', render: (r) => (
       <button className="boton secundario" type="button" disabled={procesando} onClick={() => {
-        setSeleccionadaId(r.id)
-        setRevisionDetalle((revision) => revision + 1)
+        cambiarVista({ reserva: r.id })
         setMotivo('')
         setError(null)
         setExito(null)
-      }}>Revisar</button>
+      }}>Ver reserva</button>
     ) },
   ]
 
   return <>
     <section className="panel">
       <div className="panel-titulo">
-        <div><h2>Reservas pendientes</h2><p>{visibles.length} reservas en esta vista</p></div>
+        <div><h2>Reservas</h2><p>{visibles.length} reservas en esta vista</p></div>
         <input className="buscador" type="search" aria-label="Buscar solicitudes por persona o bien"
-          placeholder="Buscar por persona o bien" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          placeholder="Nombre, título" value={busqueda} onChange={(e) => cambiarVista({ busqueda: e.target.value })} />
       </div>
       <div className="filtros solicitudes-filtros" aria-label="Estado de la solicitud">
         {FILTROS.map((opcion) => <button type="button" key={opcion.id}
           className={filtro === opcion.id ? 'activo' : ''} aria-pressed={filtro === opcion.id}
-          onClick={() => setFiltro(opcion.id)}>{opcion.titulo}</button>)}
+          onClick={() => cambiarVista({ estado: opcion.id })}>{opcion.titulo}</button>)}
       </div>
-      <Tabla filas={visibles} columnas={columnas} vacio="No hay solicitudes en esta vista" />
+      <Tabla filas={visibles} columnas={columnas} alSeleccionar={(r) => { cambiarVista({ reserva: r.id }); setMotivo(''); setError(null); setExito(null) }} vacio="No hay solicitudes en esta vista" />
     </section>
     {error && <div className="aviso error-aviso" role="alert">{error}</div>}
     {exito && <div className="aviso correcto-aviso" role="status">{exito}</div>}
-    {seleccionada && <section className="panel formulario" aria-label="Detalle de la solicitud">
-      <h2 ref={detalleRef} tabIndex={-1} style={{ scrollMarginTop: '1.5rem' }}>Revisión de solicitud</h2>
+    {seleccionada && <PanelLateral titulo="Detalle de reserva" cerrar={() => cambiarVista({ reserva: '' })} ocupado={procesando}><section className="formulario" aria-label="Detalle de la reserva">
+      {error && <p className="aviso error-aviso" role="alert">{error}</p>}
+      {exito && <p className="aviso correcto-aviso" role="status">{exito}</p>}
       <dl className="detalle-solicitud">
         <div><dt>Bien</dt><dd>{tituloDeCatalogo(catalogo, seleccionada.catalogoItemId)}</dd></div>
         <div><dt>Persona</dt><dd>{nombreUsuario(usuarios, seleccionada.prestatarioId)}</dd></div>
@@ -136,11 +129,11 @@ export default function Reservas({ reservas, usuarios, catalogo, ejemplares, pre
         {seleccionada.motivo && <div><dt>Motivo</dt><dd>{seleccionada.motivo}</dd></div>}
         {(seleccionada.ejemplarId || seleccionada.prestamoId) && <div><dt>Ejemplar asignado</dt><dd>{ejemplarEntregado?.barcode ?? 'Consulta el préstamo asociado'}</dd></div>}
         <div><dt>Lugar de uso</dt><dd>{seleccionada.lugarUso === 'DOMICILIO' ? 'A domicilio' : 'Dentro del campus'}</dd></div>
-        {seleccionada.inicioReserva && <div><dt>Inicio reservado (Lima)</dt><dd>{fechaHoraLima(seleccionada.inicioReserva)}</dd></div>}
-        {seleccionada.finReserva && <div><dt>Fin reservado (Lima)</dt><dd>{fechaHoraLima(seleccionada.finReserva)}</dd></div>}
-        {seleccionada.fechaLimiteRetiro && <div><dt>Plazo de recogida (Lima)</dt><dd>{fechaHoraLima(seleccionada.fechaLimiteRetiro)}</dd></div>}
+        {seleccionada.inicioReserva && <div><dt>Inicio reservado</dt><dd>{fechaHoraLima(seleccionada.inicioReserva)}</dd></div>}
+        {seleccionada.finReserva && <div><dt>Fin reservado</dt><dd>{fechaHoraLima(seleccionada.finReserva)}</dd></div>}
+        {seleccionada.fechaLimiteRetiro && <div><dt>Plazo de recogida</dt><dd>{fechaHoraLima(seleccionada.fechaLimiteRetiro)}</dd></div>}
         {seleccionada.entregadoPorId && <div><dt>Entregado por</dt><dd>{nombreUsuario(usuarios, seleccionada.entregadoPorId)}</dd></div>}
-        {seleccionada.fechaEntrega && <div><dt>Fecha de entrega (Lima)</dt><dd>{fechaHoraLima(seleccionada.fechaEntrega)}</dd></div>}
+        {seleccionada.fechaEntrega && <div><dt>Fecha de entrega</dt><dd>{fechaHoraLima(seleccionada.fechaEntrega)}</dd></div>}
       </dl>
       {seleccionada.estado === 'APROBADA' && <>
         <p>Confirma cuando el alumno reciba físicamente el artículo. Se volverán a verificar sus condiciones de préstamo.</p>
@@ -149,9 +142,10 @@ export default function Reservas({ reservas, usuarios, catalogo, ejemplares, pre
             || !dentroDelHorarioDeRecogida(seleccionada.inicioReserva, seleccionada.finReserva, ahora)
             || !seleccionada.fechaLimiteRetiro || ahora >= Date.parse(seleccionada.fechaLimiteRetiro)
           }
-          onClick={() => void decidir('entregar')}>{procesando ? 'Procesando…' : 'Confirmar entrega e iniciar préstamo'}</button>
+          onClick={() => void decidir('entregar')}>{procesando ? 'Procesando…' : 'Confirmar entrega'}</button>
+        <p className="nota-informativa">Al confirmar la entrega se registra el préstamo de esta reserva.</p>
         <small>Disponible desde el inicio hasta el fin reservado, aunque reste menos de una hora. El vencimiento no se extiende. No se permite la autoentrega.</small>
-        {seleccionada.inicioReserva && ahora < Date.parse(seleccionada.inicioReserva) && <p role="status">Podrás entregar desde {fechaHoraLima(seleccionada.inicioReserva)} (Lima).</p>}
+        {seleccionada.inicioReserva && ahora < Date.parse(seleccionada.inicioReserva) && <p role="status">Podrás entregar desde {fechaHoraLima(seleccionada.inicioReserva)}.</p>}
         {seleccionada.finReserva && ahora >= Date.parse(seleccionada.finReserva) && <p role="status">El horario reservado terminó. La reserva expira sin sanción.</p>}
         {seleccionada.prestatarioId === operadorId && <p>No puedes confirmar la entrega a tu propia cuenta; debe atender otro operador autorizado.</p>}
         {!puedeEntregar && <p>Tu cuenta puede revisar reservas, pero necesita el permiso Registrar préstamo para confirmar la entrega.</p>}
@@ -166,13 +160,12 @@ export default function Reservas({ reservas, usuarios, catalogo, ejemplares, pre
           <button className="boton primario" type="button" disabled={procesando || !operadorId
             || seleccionada.prestatarioId === operadorId || !seleccionada.inicioReserva
             || ahora > Date.parse(seleccionada.inicioReserva)}
-            onClick={() => void decidir('aceptar')}>{procesando ? 'Procesando…' : 'Aprobar reserva'}</button>
+             onClick={() => void decidir('aceptar')}>{procesando ? 'Procesando…' : 'Aprobar'}</button>
           <button className="boton secundario" type="button" disabled={procesando || !operadorId || !motivo.trim()}
-            onClick={() => void decidir('denegar')}>Denegar solicitud</button>
+            onClick={() => void decidir('denegar')}>Rechazar</button>
         </div>
       </>}
-      <button className="boton secundario" type="button" disabled={procesando}
-        onClick={() => setSeleccionadaId(null)}>Cerrar detalle</button>
-    </section>}
+      {seleccionada.prestamoId && <Link className="boton secundario" to={`/prestamos/${seleccionada.prestamoId}`} state={contextoRetorno(location)}>Ver préstamo</Link>}
+    </section></PanelLateral>}
   </>
 }

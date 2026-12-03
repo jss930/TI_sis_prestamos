@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useVistaLista } from '../hooks/useVistaLista'
+import { contextoRetorno } from '../utils/retorno'
 import type { CatalogoItem, Ejemplar } from '../types'
 import { descripcionItem } from '../utils/format'
 import { imagenCatalogo } from '../utils/imagenesCatalogo'
@@ -13,8 +15,8 @@ export default function Catalogo({ catalogo, ejemplares, puedeReservar, puedeGes
   itemsReservados = [] }: { catalogo: CatalogoItem[]; ejemplares: Ejemplar[];
   puedeReservar: boolean; puedeGestionar: boolean; itemsReservados?: string[] }) {
   const navegar = useNavigate()
-  const [tipo, setTipo] = useState<'TODOS' | CatalogoItem['tipo']>('TODOS')
-  const [busqueda, setBusqueda] = useState('')
+  const location = useLocation()
+  const [{ tipo, busqueda }, cambiarVista] = useVistaLista({ tipo: 'TODOS' as 'TODOS' | CatalogoItem['tipo'], busqueda: '' })
   const disponibles = useMemo(() => ejemplares.reduce<Record<string, number>>((total, ejemplar) => {
     if (ejemplar.estadoFisico === 'DISPONIBLE') total[ejemplar.catalogoItemId] = (total[ejemplar.catalogoItemId] ?? 0) + 1
     return total
@@ -28,12 +30,12 @@ export default function Catalogo({ catalogo, ejemplares, puedeReservar, puedeGes
   return <>
     <section className="catalogo-toolbar" aria-label="Herramientas del catálogo">
       <label className="busqueda-catalogo"><span>Buscar título, autor o ISBN</span>
-        <input className="buscador" type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Empieza a escribir…" />
+        <input className="buscador" type="search" value={busqueda} onChange={(e) => cambiarVista({ busqueda: e.target.value })} placeholder="Empieza a escribir…" />
       </label>
-      {puedeGestionar && <button className="boton secundario" onClick={() => navegar('/admin/catalogo')} type="button">Gestionar catálogo</button>}
+      {puedeGestionar && <button className="boton secundario" onClick={() => navegar('/admin/catalogo', { state: contextoRetorno(location) })} type="button">Gestionar catálogo</button>}
     </section>
     <div className="filtros" aria-label="Filtrar por tipo">{FILTROS.map((filtro) => <button key={filtro.id}
-      className={tipo === filtro.id ? 'activo' : ''} onClick={() => setTipo(filtro.id)} type="button">{filtro.texto}</button>)}</div>
+      className={tipo === filtro.id ? 'activo' : ''} onClick={() => cambiarVista({ tipo: filtro.id })} type="button">{filtro.texto}</button>)}</div>
     <p className="resultado-conteo" role="status">{visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'}</p>
     <section className="catalogo-grid">{visibles.map((item) => {
       const cantidad = disponibles[item.id] ?? 0
@@ -45,7 +47,7 @@ export default function Catalogo({ catalogo, ejemplares, puedeReservar, puedeGes
         <p className="item-descripcion">{descripcionItem(item)}</p>
         <div className="disponibilidad"><span className={activo ? 'punto' : 'punto no'} />{activo ? `${cantidad} disponibles` : 'No disponible'}</div>
         <div className="item-accion">{puedeReservar && <button className="boton primario" type="button"
-          disabled={!activo || reservada} onClick={() => navegar(`/catalogo/${item.id}/reservar`)}>
+          disabled={!activo || reservada} onClick={() => navegar(`/catalogo/${item.id}/reservar`, { state: contextoRetorno(location) })}>
           {reservada ? 'Reserva activa' : 'Reservar'}</button>}</div>
       </article>
     })}</section>

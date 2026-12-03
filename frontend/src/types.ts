@@ -47,7 +47,7 @@ export type PermisoOperativo =
   | 'GESTIONAR_SANCIONES'
   | 'GESTIONAR_USUARIOS'
 
-export type EstadoFisico = 'DISPONIBLE' | 'RESERVADO' | 'PRESTADO' | 'DANADO' | 'PERDIDO' | 'BAJA' | 'EN_REVISION'
+export type EstadoFisico = 'DISPONIBLE' | 'RESERVADO' | 'PRESTADO' | 'DANADO' | 'PERDIDO' | 'BAJA'
 
 export type EstadoPrestamo = 'ACTIVO' | 'DEVUELTO' | 'PERDIDO'
 
@@ -148,6 +148,11 @@ export interface Historial {
   }>
   reservas: Array<{ id: string; prestatario: string; titulo: string; estado: string; inicio: string | null; fin: string | null; motivo: string | null }>
   sanciones: Array<{ id: string; persona: string; motivo: string; estado: string; inicio: string; fin: string; multa: number; observaciones: string | null; activa: boolean; diasSuspension: number; multaPagada: boolean; prestamo: Historial['prestamos'][number] | null }>
+}
+
+export type VistaPrestamos = 'TODOS' | 'ACTIVOS' | 'DEVUELTOS' | 'POR_INSPECCIONAR'
+export interface BandejaPrestamos {
+  registros: Historial['prestamos']; total: number; pagina: number; tamano: number
 }
 
 export interface Sancion {

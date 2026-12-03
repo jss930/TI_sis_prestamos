@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export interface Columna<T> {
   clave: string
   titulo: string
+  className?: string
   render?: (fila: T) => ReactNode
 }
 
@@ -25,7 +26,7 @@ export default function Tabla<T extends { id?: string }>({
         <thead>
           <tr>
             {columnas.map((columna) => (
-              <th key={columna.clave}>{columna.titulo}</th>
+              <th key={columna.clave} className={columna.className}>{columna.titulo}</th>
             ))}
           </tr>
         </thead>
@@ -33,10 +34,13 @@ export default function Tabla<T extends { id?: string }>({
           {filas.length ? (
             filas.map((fila, indice) => (
               <tr key={fila.id ?? indice} className={alSeleccionar ? 'fila-seleccionable' : undefined}
-                tabIndex={alSeleccionar ? 0 : undefined} onClick={alSeleccionar ? () => alSeleccionar(fila) : undefined}
+                tabIndex={alSeleccionar ? 0 : undefined} onClick={alSeleccionar ? (e) => {
+                  if (e.target instanceof Element && e.target.closest('button,a,input,select,textarea,summary')) return
+                  alSeleccionar(fila)
+                } : undefined}
                 onKeyDown={alSeleccionar ? (e) => { if (e.target === e.currentTarget && ['Enter',' '].includes(e.key)) { e.preventDefault(); alSeleccionar(fila) } } : undefined}>
                 {columnas.map((columna) => (
-                  <td key={columna.clave}>
+                  <td key={columna.clave} className={columna.className}>
                     {columna.render ? columna.render(fila) : String((fila as Record<string, unknown>)[columna.clave] ?? '')}
                   </td>
                 ))}

@@ -80,7 +80,7 @@ export default function Login({ alIngresar }: Props) {
         <p>Gestiona préstamos de libros, equipos y material institucional desde un solo lugar.</p>
         <div className="beneficios">
           <span>✓ Catálogo actualizado</span>
-          <span>✓ Préstamos y devoluciones</span>
+          <span>✓ Préstamos</span>
           <span>✓ Sanciones visibles</span>
         </div>
       </section>

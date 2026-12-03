@@ -10,10 +10,11 @@ import DetallePrestamo from '../components/DetallePrestamo'
 import AccesoExpediente from '../components/AccesoExpediente'
 import { unirRegistros } from '../utils/reportes'
 import { textoLegible } from '../utils/presentacion'
+import { fechaHoraLima } from '../utils/format'
+import TablaPrestamos from '../components/TablaPrestamos'
 
 const VACIOS = { desde: '', hasta: '', estado: '', busqueda: '' }
-const fechaHora = (valor: string | null) => valor
-  ? new Date(valor).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '—'
+const fechaHora = fechaHoraLima
 
 export default function Historial({ usuarioId, administrador, usuarios, ejemplares, catalogo }: {
   usuarioId: string; administrador: boolean; usuarios: Usuario[]; ejemplares: Ejemplar[]; catalogo: CatalogoItem[]
@@ -124,7 +125,7 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
           setFiltros(VACIOS); setAplicados({ ...VACIOS })
           setParametros((actuales) => { const nuevos = new URLSearchParams(actuales); Object.keys(VACIOS).forEach((clave) => nuevos.delete(clave)); return nuevos }, { replace: true })
         }}>Limpiar filtros</button>
-        <button className="boton secundario" type="button" disabled={cargando || !reporte || imprimiendo} onClick={() => void imprimir()}>{imprimiendo ? 'Preparando reporte completo…' : 'Imprimir / guardar PDF'}</button>
+        <button className="boton secundario" type="button" disabled={cargando || !reporte || imprimiendo} onClick={() => void imprimir()}>{imprimiendo ? 'Preparando reporte…' : 'Imprimir reporte'}</button>
       </div>
     </form>
     {cargando && <EstadoCarga mensaje="Consultando historial…" />}
@@ -139,7 +140,7 @@ export default function Historial({ usuarioId, administrador, usuarios, ejemplar
       </div>
     </div>}
     {imprimible ? <div className="solo-imprimir"><ContenidoHistorial reporte={imprimible} /></div>
-      : <p className="solo-imprimir">Utiliza “Imprimir / guardar PDF” para obtener todos los resultados filtrados.</p>}
+      : <p className="solo-imprimir">Utiliza “Imprimir reporte” para obtener todos los resultados filtrados. En el diálogo de impresión puedes guardar un PDF.</p>}
   </div>
 }
 
@@ -160,21 +161,7 @@ function ContenidoHistorial({ reporte }: { reporte: DatosHistorial }) {
       </section>
       <section className="panel">
         <h3>Préstamos ({reporte.totalPrestamos})</h3>
-        {!reporte.prestamos.length ? <p>No hay préstamos para estos filtros.</p> : <div className="tabla-contenedor"><table>
-          <caption>Entregas, devoluciones e inspecciones. Horas de Lima.</caption>
-          <thead><tr><th>Bien / copia</th><th>Prestatario</th><th>Entregó</th><th>Entrega</th><th>Vencimiento</th><th>Devolución</th><th>Resultado</th><th>Inspección</th><th className="no-imprimir">Recorrido</th></tr></thead>
-          <tbody>{reporte.prestamos.map((p) => <tr key={p.id}>
-            <td>{p.titulo}<small className="tabla-subtexto">{p.barcode} · {p.lugarUso === 'DOMICILIO' ? 'Domicilio' : 'Campus'} · {p.renovaciones} renovaciones</small></td>
-            <td>{p.prestatario}</td><td>{p.operador}</td><td>{fechaHora(p.entrega)}</td><td>{fechaHora(p.vencimiento)}</td><td>{fechaHora(p.devolucion)}</td>
-            <td><EtiquetaEstado estado={p.vencido ? 'VENCIDO' : p.estado} />{p.devolucion && <small className="tabla-subtexto">{p.devolucionTardia ? 'Devuelto tarde' : 'Devuelto a tiempo'}</small>}</td>
-            <td>{p.inspeccion ? <><EtiquetaEstado estado={p.inspeccion.estadoFisico} />
-              <div className="no-imprimir"><AccesoExpediente tipo="inspeccion" id={p.id}>Ver</AccesoExpediente></div>
-              <div className="solo-imprimir"><small>Recibió: {p.inspeccion.recibidoPor} · {fechaHora(p.inspeccion.fecha)}</small>
-                <span>{p.inspeccion.accesoriosFaltantes ? 'Accesorios faltantes. ' : ''}{textoLegible(p.inspeccion.observaciones)}</span></div>
-            </> : 'Sin inspección registrada'}</td>
-            <td className="no-imprimir"><AccesoExpediente tipo="historial" id={p.id}>Ver</AccesoExpediente></td>
-          </tr>)}</tbody>
-        </table></div>}
+        <TablaPrestamos registros={reporte.prestamos} />
       </section>
       <section className="panel"><h3>Reservas ({reporte.totalReservas})</h3>
         {reporte.ejemplar && <p>Solo reservas asignadas a esta copia. Las solicitudes por título sin ejemplar no se atribuyen a una unidad física.</p>}
@@ -185,7 +172,7 @@ function ContenidoHistorial({ reporte }: { reporte: DatosHistorial }) {
       </section>
       <section className="panel"><h3>Sanciones ({reporte.totalSanciones})</h3>
         {!reporte.sanciones.length ? <p>No hay sanciones para estos filtros.</p> : <div className="tabla-contenedor"><table>
-          <thead><tr><th>Persona</th><th>Préstamo e inspección</th><th>Motivo</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th><th className="no-imprimir">Decisión</th></tr></thead>
+          <thead><tr><th>Persona</th><th>Préstamo</th><th>Motivo</th><th>Días</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Multa</th><th>Observaciones</th><th className="no-imprimir">Decisión</th></tr></thead>
           <tbody>{reporte.sanciones.map((s) => <tr key={s.id}><td>{s.persona}</td><td><div className="no-imprimir"><DetallePrestamo prestamo={s.prestamo} /></div><div className="solo-imprimir"><DetallePrestamo prestamo={s.prestamo} expandido /></div></td><td>{s.motivo === 'DANO' ? 'Daño' : s.motivo === 'PERDIDA' ? 'Pérdida' : 'Retraso'}</td><td>{s.diasSuspension}</td><td>{s.inicio}</td><td>{s.fin}</td><td>{s.estado === 'ANULADA' ? 'Sin efecto' : s.estado === 'CUMPLIDA' ? 'Cumplida' : 'Activa'}</td><td>S/ {s.multa.toFixed(2)}{s.multa > 0 && (s.multaPagada ? ' · Pagada' : ' · Pendiente')}</td><td><span className="observacion-breve no-imprimir">{textoLegible(s.observaciones,'—')}</span><span className="solo-imprimir">{textoLegible(s.observaciones,'—')}</span></td>
             <td className="no-imprimir"><AccesoExpediente tipo="sancion" id={s.id}>Ver</AccesoExpediente></td></tr>)}</tbody>
         </table></div>}

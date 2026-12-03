@@ -35,7 +35,7 @@ export default function Resumen({ datos, irA, permisos }: Props) {
       valor: disponibles.length,
       detalle: `de ${ejemplares.length} ejemplares`,
       icono: '▦',
-      destino: 'catalogo',
+      destino: permisos.includes('GESTIONAR_CATALOGO') ? 'catalogo-gestion' : 'catalogo',
     },
     {
       titulo: 'Catálogo activo',

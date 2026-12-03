@@ -56,8 +56,8 @@ export function finMaximo(inicio: string, lugar: LugarUso, perfil: PerfilPrestat
 }
 
 export function descripcionPlazo(lugar: LugarUso, perfil: PerfilPrestatario, tipo: TipoItem) {
-  return lugar === 'EN_CAMPUS' ? 'De 1 a 13 horas, el mismo día entre 07:00 y 20:00 (Lima), lunes a viernes sin feriados.'
-    : `De 1 hora a ${DIAS_DOMICILIO[perfil][tipo]} días de 24 horas. Entrega y devolución en día hábil, 07:00–20:00 (Lima). Si el máximo cae en cierre, se propone el día hábil anterior.`
+  return lugar === 'EN_CAMPUS' ? 'De 1 a 13 horas, el mismo día entre 07:00 y 20:00, lunes a viernes sin feriados.'
+    : `De 1 hora a ${DIAS_DOMICILIO[perfil][tipo]} días de 24 horas. Entrega y devolución en día hábil, 07:00–20:00. Si el máximo cae en cierre, se propone el día hábil anterior.`
 }
 
 export function validarPlazo(inicio: string, fin: string, lugar: LugarUso, perfil: PerfilPrestatario, tipo: TipoItem) {
@@ -71,7 +71,7 @@ export function validarPlazo(inicio: string, fin: string, lugar: LugarUso, perfi
   for (const valor of [inicio, fin]) {
     if (!esDiaHabil(valor.slice(0,10))) throw new Error('Solo se atiende de lunes a viernes, sin feriados ni cierres institucionales.')
     const hora = valor.slice(11)
-    if (hora < '07:00' || hora > '20:00') throw new Error('El horario de atención es de 07:00 a 20:00 (Lima).')
+    if (hora < '07:00' || hora > '20:00') throw new Error('El horario de atención es de 07:00 a 20:00.')
   }
 }
 

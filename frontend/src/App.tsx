@@ -25,7 +25,8 @@ import CatalogoEditar from './pages/CatalogoEditar'
 import Historial from './pages/Historial'
 import MiActividad from './components/MiActividad'
 import PanelExpediente from './components/PanelExpediente'
-import { puedeVerPersonas } from './utils/navegacion'
+import Icono from './components/Icono'
+import { opcionesNavegacion, puedeVerPersonas } from './utils/navegacion'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError, mensajeDeError } from './services/api'
 import type {
@@ -344,8 +345,6 @@ export default function App() {
       <Login
         alIngresar={(nuevaSesion) => {
           const usuario = datos.usuarios.find((item) => item.email === nuevaSesion.email)
-          const esPersonal =
-            usuario?.estado === 'VALIDADO' && (usuario?.permisos.length ?? 0) > 0
           const sesionCompleta = {
             ...nuevaSesion,
             id: usuario?.id ?? nuevaSesion.id,
@@ -356,7 +355,7 @@ export default function App() {
           localStorage.setItem('biblioteca_sesion', JSON.stringify(sesionCompleta))
           if (nuevaSesion.token) localStorage.setItem('biblioteca_token', nuevaSesion.token)
           void cargarDatos(true)
-          navegar(nuevaSesion.publica ? '/catalogo' : esPersonal ? '/' : '/catalogo')
+          navegar(nuevaSesion.publica ? '/catalogo' : '/')
         }}
       />
     )
@@ -364,16 +363,19 @@ export default function App() {
 
   const soloCatalogo = sesion.publica
   const paginaActual = soloCatalogo ? 'catalogo' : pagina
+  const opcionesDisponibles = opcionesNavegacion(permisosActuales, usuarioActual?.estado === 'VALIDADO', soloCatalogo)
+  const seccionOrigen = (location.state as { seccion?: Pagina } | null)?.seccion
+  const seccionPrestamo = seccionOrigen && opcionesDisponibles.includes(seccionOrigen)
+    ? seccionOrigen : opcionesDisponibles.includes('prestamos') ? 'prestamos' : 'actividad'
 
   function renderPagina() {
-    const sancionesAbiertas = paginaActual === 'sanciones' || new URLSearchParams(location.search).get('vista') === 'sanciones'
     const gestionarSanciones = permisosActuales.includes('GESTIONAR_SANCIONES')
     const permitido = paginaActual === 'catalogo'
       || (paginaActual === 'avisos' && !!usuarioActual)
       || (paginaActual === 'mi-cuenta' && !!usuarioActual)
       || (usuarioActual?.estado === 'VALIDADO' && (
         ['mis-prestamos', 'mis-reservas', 'historial', 'actividad', 'prestamo-detalle'].includes(paginaActual)
-        || (paginaActual === 'resumen' && esPersonal)
+        || paginaActual === 'resumen'
         || (paginaActual === 'personas' && puedeVerPersonas(permisosActuales))
         || (paginaActual === 'prestamos' && (permisosActuales.includes('REGISTRAR_PRESTAMO') || permisosActuales.includes('REGISTRAR_DEVOLUCION')))
         || (paginaActual === 'prestamo-nuevo' && permisosActuales.includes('REGISTRAR_PRESTAMO'))
@@ -385,32 +387,22 @@ export default function App() {
     if (!permitido) return <div className="aviso" role="alert">No tienes permiso para esta pantalla. Usa el menú para continuar.</div>
     switch (paginaActual) {
       case 'avisos':
-        return <Avisos actualizarContador={() => setVersionAvisos((v) => v+1)} />
+        return <Avisos permisos={permisosActuales} actualizarContador={() => setVersionAvisos((v) => v+1)} />
       case 'prestamo-detalle':
-        return <PrestamoDetalle id={segmentosRuta[1]} puedeGestionar={gestionarSanciones} />
+        return <PrestamoDetalle id={segmentosRuta[1]} puedeGestionar={gestionarSanciones} puedeDevolver={permisosActuales.includes('REGISTRAR_DEVOLUCION')} devolver={devolverPrestamo} />
       case 'historial':
         return <Historial usuarioId={usuarioActual?.id ?? ''} administrador={permisosActuales.includes('ADMINISTRAR_SISTEMA')}
           usuarios={datos.usuarios} ejemplares={datos.ejemplares} catalogo={datos.catalogo} />
       case 'resumen':
-        return <Resumen datos={datos} irA={irA} permisos={permisosActuales} />
+        return esPersonal ? <Resumen datos={datos} irA={irA} permisos={permisosActuales} />
+          : <section className="panel"><h2>Hola, {usuarioActual?.nombreCompleto}</h2><p>Encuentra un recurso o consulta tus movimientos.</p>
+            <div className="acciones-fila"><Link className="boton primario" to="/catalogo">Explorar catálogo</Link><Link className="boton secundario" to="/mi-actividad?tab=reservas">Mis reservas</Link><Link className="boton secundario" to="/mi-actividad?tab=prestamos">Mis préstamos</Link></div></section>
       case 'mi-cuenta':
         return <MiCuenta usuario={usuarioActual} actualizar={actualizarDatosCuenta} />
-      case 'personas':
       case 'sanciones':
-        return (
-          <>
-          <nav className="pestanas no-imprimir" aria-label="Personas y sanciones">
-            {permisosActuales.some((p) => ['GESTIONAR_USUARIOS', 'VALIDAR_USUARIO_PROVISIONAL', 'ADMINISTRAR_SISTEMA'].includes(p))
-              && <Link to="/personas" aria-current={!sancionesAbiertas ? 'page' : undefined} className={!sancionesAbiertas ? 'activa' : ''}>Personas</Link>}
-            {gestionarSanciones
-              && <Link to="/sanciones" aria-current={sancionesAbiertas ? 'page' : undefined} className={sancionesAbiertas ? 'activa' : ''}>Gestión de sanciones</Link>}
-          </nav>
-          {sancionesAbiertas
-            ? gestionarSanciones
-              ? <Sanciones sanciones={datos.sanciones} usuarios={datos.usuarios} usuarioId={new URLSearchParams(location.search).get('usuario') ?? undefined} puedeGestionar actualizar={() => cargarDatos(true)} />
-              : <div className="aviso">No tienes permiso para consultar sanciones.</div>
-            :
-          <Personas
+        return <Sanciones sanciones={datos.sanciones} usuarios={datos.usuarios} usuarioId={new URLSearchParams(location.search).get('usuario') ?? undefined} puedeGestionar actualizar={() => cargarDatos(true)} />
+      case 'personas':
+        return <Personas
             usuarios={datos.usuarios}
             permisos={permisosActuales}
             operadorId={usuarioActual?.id ?? null}
@@ -422,9 +414,7 @@ export default function App() {
             reactivarUsuario={reactivarUsuarioCuenta}
             otorgarPermiso={async (id, permiso) => { await api.otorgarPermisoUsuario(id, usuarioActual?.id ?? '', permiso); await cargarDatos(true) }}
             revocarPermiso={async (id, permiso) => { await api.revocarPermisoUsuario(id, permiso, usuarioActual?.id ?? ''); await cargarDatos(true) }}
-          />}
-          </>
-        )
+          />
       case 'actividad':
       case 'mis-prestamos':
       case 'mis-reservas':
@@ -458,11 +448,11 @@ export default function App() {
         return <ReservaNueva itemId={catalogoItemIdRuta} catalogo={datos.catalogo} perfil={usuarioActual?.perfil ?? 'ALUMNO'} reservar={(id, lugar, inicio, fin) => usuarioActual?.id ? solicitarReserva(id, lugar, inicio, fin) : Promise.reject(new Error('Inicia sesión para reservar.'))} />
       case 'catalogo-gestion':
         return <CatalogoGestion catalogo={datos.catalogo} ejemplares={datos.ejemplares} activar={activarCatalogo} desactivar={desactivarCatalogo}
-          puedeVerHistorial={permisosActuales.includes('ADMINISTRAR_SISTEMA')} />
+          puedeVerHistorial={permisosActuales.includes('ADMINISTRAR_SISTEMA')} actualizar={() => cargarDatos(true)} />
       case 'catalogo-nuevo':
         return <CatalogoAlta crearLibro={crearLibroCatalogo} crearEquipo={crearEquipoCatalogo} crearOtro={crearOtroCatalogo} />
       case 'catalogo-editar':
-        return <CatalogoEditar itemId={catalogoItemIdRuta} catalogo={datos.catalogo} actualizar={actualizarTituloCatalogo} />
+        return <CatalogoEditar itemId={catalogoItemIdRuta} catalogo={datos.catalogo} ejemplares={datos.ejemplares} actualizar={actualizarTituloCatalogo} recargar={() => cargarDatos(true)} />
       case 'ejemplar-nuevo':
         return <EjemplarAlta itemId={catalogoItemIdRuta} catalogo={datos.catalogo} crear={crearEjemplar} />
       case 'prestamo-nuevo':
@@ -470,10 +460,7 @@ export default function App() {
       case 'prestamos':
         return (
           <Prestamos
-            prestamos={datos.prestamos}
-            usuarios={datos.usuarios}
-            catalogo={datos.catalogo}
-            ejemplares={datos.ejemplares}
+             prestamos={datos.prestamos}
             puedeOperar={permisosActuales.includes('REGISTRAR_PRESTAMO')}
             puedeDevolver={permisosActuales.includes('REGISTRAR_DEVOLUCION')}
             puedeSancionar={gestionarSanciones}
@@ -506,7 +493,8 @@ export default function App() {
     <div className="aplicacion">
       <BarraLateral
         pagina={['catalogo-gestion','catalogo-nuevo','catalogo-editar','ejemplar-nuevo','reserva-nueva'].includes(paginaActual) ? 'catalogo'
-          : ['prestamo-nuevo','prestamo-detalle'].includes(paginaActual) ? 'prestamos' : ['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad'
+          : paginaActual === 'prestamo-detalle' ? seccionPrestamo
+          : paginaActual === 'prestamo-nuevo' ? 'prestamos' : ['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad'
           : paginaActual}
         cambiarPagina={irA}
         cerrarSesion={cerrarSesion}
@@ -516,9 +504,11 @@ export default function App() {
         rolAcceso={rolActual}
         esPersonal={esPersonal}
         cuentaValidada={usuarioActual?.estado === 'VALIDADO'}
-        avisosNoLeidos={avisosNoLeidos}
       />
       <main className="contenido">
+        {!soloCatalogo && <div className="accesos-cabecera no-imprimir"><Link to="/avisos" className={`acceso-avisos${paginaActual === 'avisos' ? ' activo' : ''}`} aria-label={`Avisos, ${avisosNoLeidos} sin leer`}>
+          <Icono nombre="avisos" /><span>Avisos</span>{avisosNoLeidos > 0 && <b className="nav-contador">{avisosNoLeidos}</b>}
+        </Link></div>}
         {!['reserva-nueva','catalogo-gestion','catalogo-nuevo','catalogo-editar','ejemplar-nuevo','prestamo-nuevo','prestamo-detalle'].includes(paginaActual) && <Encabezado pagina={['mis-prestamos', 'mis-reservas'].includes(paginaActual) ? 'actividad' : paginaActual} publica={soloCatalogo} />}
         {usuarioActual?.estado === 'PROVISIONAL' && <div className="aviso" role="status">
           {usuarioActual.correccionPendiente ? 'Tu cuenta necesita correcciones antes de validarse.' : 'Tu cuenta está pendiente de validación. Puedes consultar el catálogo.'}

@@ -13,7 +13,23 @@ export function fechaCorta(valor: string | null | undefined): string {
 }
 
 export function fechaHoraLima(valor: string | null | undefined): string {
-  return valor ? new Date(valor).toLocaleString('es-PE', { timeZone: 'America/Lima' }) : '—'
+  return valor ? new Date(valor).toLocaleString('es-PE', {
+    timeZone: 'America/Lima', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }) : '—'
+}
+
+export function horaCorta(valor: string | null | undefined): string {
+  return valor ? new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(valor)) : '—'
+}
+
+/** Solo cambia la presentación de nombres importados en mayúsculas, no los datos. */
+export function nombrePresentacion(valor: string): string {
+  return valor === valor.toLocaleUpperCase('es')
+    ? valor.toLocaleLowerCase('es').replace(/(^|[\s-])(\p{L})/gu, (_, espacio: string, letra: string) => espacio + letra.toLocaleUpperCase('es'))
+    : valor
 }
 
 export function dinero(monto: number, moneda: string): string {

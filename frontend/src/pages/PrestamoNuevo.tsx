@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { rutaRetorno } from '../utils/retorno'
 import PageHeader from '../components/PageHeader'
 import type { CatalogoItem, Ejemplar, LugarUso, NuevoPrestamo, Usuario } from '../types'
 import { descripcionPlazo, finMaximo, HORA, instanteLima, permiteDomicilio, validarPlazo, valorLima } from '../utils/plazos'
@@ -8,6 +9,7 @@ export default function PrestamoNuevo({ usuarios, catalogo, ejemplares, operador
   usuarios: Usuario[]; catalogo: CatalogoItem[]; ejemplares: Ejemplar[]; operadorId: string; crear: (v: NuevoPrestamo) => Promise<void>
 }) {
   const navegar = useNavigate()
+  const location = useLocation()
   const [busqueda, setBusqueda] = useState('')
   const [prestatarioId, setPrestatario] = useState('')
   const [itemId, setItem] = useState('')
@@ -44,13 +46,13 @@ export default function PrestamoNuevo({ usuarios, catalogo, ejemplares, operador
       setEnviando(true)
       await crear({ operadorId, prestatarioId, ejemplarId, lugarUso: lugar,
         fechaHoraEntrega: instanteLima(entrega).toISOString(), fechaHoraVencimiento: instanteLima(vencimiento).toISOString() })
-      navegar('/prestamos', { replace: true, state: { mensaje: 'Préstamo registrado correctamente.' } })
+      navegar(rutaRetorno(location.state, '/prestamos'), { replace: true, state: { mensaje: 'Préstamo registrado correctamente.' } })
     } catch (ex) { setError(ex instanceof Error ? ex.message : 'No se pudo registrar el préstamo.') }
     finally { setEnviando(false) }
   }
 
   return <>
-    <PageHeader volverA="/prestamos" titulo="Registrar préstamo" descripcion="Entrega presencial. Todos los horarios se expresan en hora de Lima." />
+    <PageHeader volverA="/prestamos" titulo="Registrar préstamo" descripcion="Registra la entrega presencial de un recurso." />
     {error && <div className="aviso error-aviso" role="alert">{error}</div>}
     <form className="panel formulario tarea-form" onSubmit={enviar}>
       <fieldset disabled={enviando} className="formulario-sin-borde">
@@ -61,14 +63,14 @@ export default function PrestamoNuevo({ usuarios, catalogo, ejemplares, operador
           : <><label>Buscar persona<input autoFocus type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Nombre, correo o código" /></label>
             {busqueda && <div className="combobox-resultados">{personas.map((u) => <button type="button" key={u.id} onClick={() => setPrestatario(u.id)}>
               <strong>{u.nombreCompleto}</strong><span>{u.email} · {u.perfil}</span></button>)}{!personas.length && <p>No hay cuentas validadas coincidentes.</p>}</div>}</>}
-        <section className="form-seccion"><span className="seccion-numero">2</span><div><h2>Bien y copia</h2><p>Solo se muestran copias disponibles.</p></div></section>
+        <section className="form-seccion"><span className="seccion-numero">2</span><div><h2>Ejemplar</h2><p>Solo se muestran copias disponibles.</p></div></section>
         <div className="campos dos">
           <label>Título<select required value={itemId} onChange={(e) => { setItem(e.target.value); setEjemplar('') }}><option value="">Seleccionar…</option>{catalogo.filter((i) => i.activo).map((i) => <option key={i.id} value={i.id}>{i.titulo}</option>)}</select></label>
           <label>Ejemplar<select required disabled={!itemId} value={ejemplarId} onChange={(e) => setEjemplar(e.target.value)}><option value="">Seleccionar copia…</option>{copias.map((c) => <option key={c.id} value={c.id}>{c.barcode} · {c.sala}, {c.estante}</option>)}</select></label>
           {domicilio ? <label>Lugar de uso<select value={lugar} onChange={(e) => setLugar(e.target.value as LugarUso)}><option value="EN_CAMPUS">En campus</option><option value="DOMICILIO">A domicilio</option></select></label>
             : <p>Uso en campus. El domicilio no está disponible para esta selección.</p>}
         </div>
-        <section className="form-seccion"><span className="seccion-numero">3</span><div><h2>Horario (Lima)</h2><p>Confirma la hora de entrega y devolución.</p></div></section>
+        <section className="form-seccion"><span className="seccion-numero">3</span><div><h2>Horario</h2><p>Confirma la hora de entrega y devolución.</p></div></section>
         <div className="campos dos">
           <label>Fecha y hora de entrega<input type="datetime-local" required value={entrega} max={valorLima(new Date(Date.now() + 5 * 60000))} onChange={(e) => setEntrega(e.target.value)} /></label>
           <label>Fecha y hora de devolución<input type="datetime-local" required value={vencimiento}

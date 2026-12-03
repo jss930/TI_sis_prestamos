@@ -5,6 +5,9 @@ const trazos: Record<string, string> = {
   cerrar: 'M6 6l12 12M18 6 6 18',
   menu: 'M4 6h16M4 12h16M4 18h16',
   detalle: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  editar: 'm16 3 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15v6Z',
+  reportes: 'M4 3h16v18H4zM8 16v-4M12 16V8M16 16v-6',
+  desplegar: 'm6 9 6 6 6-6',
   historial: 'M12 8v5l3 2M3 12a9 9 0 1 0 3-7M3 3v5h5',
   flecha: 'M5 12h14m-6-6 6 6-6 6',
   contraer: 'M14 5 7 12l7 7',
@@ -18,6 +21,8 @@ const trazos: Record<string, string> = {
   reservas: 'M8 3H5v18h14V3h-3M8 2h8v4H8zM8 11h8M8 15h5',
   sanciones: 'm12 3 10 18H2L12 3Zm0 6v5m0 3v1',
   administracion: 'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M9 15v6',
+  atencion: 'M4 21v-7h16v7M7 14V9a5 5 0 0 1 10 0v5M2 21h20M9 5V2h6v3',
+  actividad: 'M4 5h16v16H4zM8 2v6M16 2v6M8 12h8M8 16h5',
   salir: 'M9 4H3v16h6M9 12h12m-5-5 5 5-5 5',
 }
 export default function Icono({ nombre }: Props) {

@@ -9,7 +9,7 @@ export default function MiActividad({ prestamos, reservas, historial, sanciones 
     : parametros.get('tab') || 'prestamos'
   return <>
     <nav className="pestanas no-imprimir" aria-label="Mi actividad">
-      {[['prestamos', 'Préstamos activos'], ['reservas', 'Reservas'], ['sanciones', 'Mis sanciones'], ['historial', 'Mi historial y reporte']].map(([id, texto]) =>
+      {[['prestamos', 'Préstamos'], ['reservas', 'Reservas'], ['sanciones', 'Sanciones'], ['historial', 'Historial']].map(([id, texto]) =>
         <Link key={id} className={tab === id ? 'activa' : ''} aria-current={tab === id ? 'page' : undefined}
           to={`/mi-actividad?tab=${id}`}>{texto}</Link>)}
     </nav>

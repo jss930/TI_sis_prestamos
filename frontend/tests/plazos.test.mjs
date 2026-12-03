@@ -127,11 +127,15 @@ test('conversión explícita de Lima e inicio sugerido fuera de jornada', () => 
 test('presentación de fechas también es independiente de la zona del navegador', async () => {
   const source = await readFile(new URL('../src/utils/format.ts', import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
-  const { fechaCorta, fechaHoraLima } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  const { fechaCorta, fechaHoraLima, horaCorta, nombrePresentacion } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
   const anterior = process.env.TZ
   process.env.TZ = 'Asia/Tokyo'
   try {
-    assert.match(fechaHoraLima('2026-11-17T15:00:00Z'), /17\/11\/2026.*10:00/)
+    assert.match(fechaHoraLima('2026-11-17T15:00:00Z'), /17.*nov.*2026.*10:00/)
+    assert.doesNotMatch(fechaHoraLima('2026-11-17T15:00:45Z'), /10:00:45|Lima/)
+    assert.equal(horaCorta('2026-11-17T15:00:45Z'), '10:00')
+    assert.equal(nombrePresentacion('LIZETH ANGELICA TITO VILCA'), 'Lizeth Angelica Tito Vilca')
+    assert.equal(nombrePresentacion('María del Carmen'), 'María del Carmen')
     assert.match(fechaCorta('2026-11-17'), /17.*2026/)
     assert.equal(fechaHoraLima(null), '—')
   } finally {
@@ -144,7 +148,7 @@ test('menú sintetizado conserva permisos y separa la actividad personal', async
   const source = await readFile(new URL('../src/utils/navegacion.ts', import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
   const { opcionesNavegacion, puedeVerPersonas } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
-  assert.deepEqual(opcionesNavegacion([], true, false), ['catalogo', 'avisos', 'actividad'])
+  assert.deepEqual(opcionesNavegacion([], true, false), ['resumen', 'catalogo', 'avisos', 'actividad'])
   assert.deepEqual(opcionesNavegacion(['ADMINISTRAR_SISTEMA'], false, false), ['catalogo', 'avisos'])
   assert.deepEqual(opcionesNavegacion(['ADMINISTRAR_SISTEMA'], true, true), ['catalogo'])
   const admin = opcionesNavegacion(['ADMINISTRAR_SISTEMA'], true, false)
@@ -157,6 +161,32 @@ test('menú sintetizado conserva permisos y separa la actividad personal', async
   assert.ok(opcionesNavegacion(['ADMINISTRAR_SISTEMA','GESTIONAR_SANCIONES'], true, false).includes('sanciones'))
   assert.ok(opcionesNavegacion(['REGISTRAR_DEVOLUCION'], true, false).includes('prestamos'))
   assert.ok(!admin.includes('administracion') && !admin.includes('mis-prestamos'))
+})
+
+test('avisos apuntan a registros internos y respetan los permisos de gestión', async () => {
+  const source = await readFile(new URL('../src/utils/navegacion.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
+  const { destinoAviso } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  const id = '33333333-3333-4333-8333-333333333333'
+  assert.equal(destinoAviso(`/reservas?reserva=${id}`, ['ADMINISTRAR_SISTEMA']), `/reservas?reserva=${id}`)
+  assert.equal(destinoAviso(`/personas?usuario=${id}`, ['VALIDAR_USUARIO_PROVISIONAL']), `/personas?usuario=${id}`)
+  assert.equal(destinoAviso(`/mi-actividad?tab=reservas&reserva=${id}`, []), `/mi-actividad?tab=reservas&reserva=${id}`)
+  assert.equal(destinoAviso(`/prestamos/${id}`, []), `/prestamos/${id}`)
+  for (const ruta of ['/personas', '/reservas', '/sanciones', '//externo.test', 'https://externo.test', '/\\externo.test', '/otra-pantalla'])
+    assert.equal(destinoAviso(ruta, []), null)
+})
+
+test('retorno conserva búsquedas y distingue los registros personales', async () => {
+  const source = await readFile(new URL('../src/utils/retorno.ts', import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } })
+  const { contextoRetorno, rutaRetorno } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+  assert.deepEqual(contextoRetorno({ pathname: '/prestamos', search: '?busqueda=Luis&limite=20' }),
+    { volverA: '/prestamos?busqueda=Luis&limite=20', seccion: 'prestamos' })
+  assert.equal(contextoRetorno({ pathname: '/mi-actividad', search: '?tab=historial' }).seccion, 'actividad')
+  assert.equal(contextoRetorno({ pathname: '/sanciones', search: '?pagina=2' }).seccion, 'sanciones')
+  assert.equal(rutaRetorno({ volverA: '/historial?estado=DEVUELTO' }, '/'), '/historial?estado=DEVUELTO')
+  for (const state of [null, {}, { volverA: '//externo.test' }, { volverA: 'https://externo.test' }])
+    assert.equal(rutaRetorno(state, '/catalogo'), '/catalogo')
 })
 
 test('dias habiles, feriados peruanos, cierres y vencimiento anterior al cierre', () => {

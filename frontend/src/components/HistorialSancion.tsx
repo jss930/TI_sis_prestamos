@@ -4,7 +4,7 @@ import { camposAuditoria, textoLegible } from '../utils/presentacion'
 
 export default function HistorialSancion({ cambios }: { cambios: CambioSancion[] }) {
   const acciones: Record<string, string> = { REGISTRAR: 'Evaluación registrada', MODIFICAR: 'Registro corregido', REACTIVAR: 'Sanción reactivada', REVOCAR: 'Sanción revocada', PAGO: 'Pago confirmado', CUMPLIR: 'Sanción cumplida' }
-  return <section><h3>Decisiones y responsables</h3>
+  return <section><h3>Auditoría</h3>
     {!cambios.length && <p>No hay cambios registrados para este expediente histórico.</p>}
     <ol className="linea-tiempo">{cambios.map((c) => <li key={c.id}><strong>{acciones[c.accion] ?? 'Actualización del expediente'}</strong>
       <small>{fechaHoraLima(c.fecha)} · {c.responsable || 'Personal de biblioteca'}</small>

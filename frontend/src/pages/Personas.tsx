@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import PanelLateral from '../components/PanelLateral'
+import { useVistaLista } from '../hooks/useVistaLista'
 import { useNavigate } from 'react-router-dom'
 import Tabla, { type Columna } from '../components/Tabla'
 import EtiquetaEstado from '../components/EtiquetaEstado'
@@ -27,7 +29,7 @@ const PERMISOS: Array<{ id: PermisoOperativo; texto: string }> = [
   { id: 'REGISTRAR_DEVOLUCION', texto: 'Registrar devoluciones' },
   { id: 'VALIDAR_USUARIO_PROVISIONAL', texto: 'Validar cuentas' },
   { id: 'GESTIONAR_CATALOGO', texto: 'Gestionar catálogo' },
-  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones, advertencias y multas' },
+  { id: 'GESTIONAR_SANCIONES', texto: 'Gestionar sanciones' },
   { id: 'GESTIONAR_USUARIOS', texto: 'Gestionar usuarios' },
 ]
 export default function Personas({ usuarios, permisos, operadorId, crearUsuario, validarUsuario,
@@ -35,13 +37,12 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
   const navegar = useNavigate()
   const [mostrarRegistro, setMostrarRegistro] = useState(false)
   const [mostrarSuspension, setMostrarSuspension] = useState(false)
-  const [filtro, setFiltro] = useState('TODAS')
+  const [{ estado: filtro, busqueda, usuario: seleccionadaId }, cambiarVista] = useVistaLista({ estado: 'TODAS', busqueda: '', usuario: '' })
+  const setFiltro = (estado: string) => cambiarVista({ estado })
+  const setBusqueda = (busqueda: string) => cambiarVista({ busqueda })
+  const setSeleccionadaId = (usuario: string | null) => cambiarVista({ usuario: usuario ?? '' })
   const [observaciones, setObservaciones] = useState('')
-  const [busqueda, setBusqueda] = useState('')
   const [nuevo, setNuevo] = useState<NuevoUsuarioCuenta>({ email: '', nombreCompleto: '', perfil: 'ALUMNO', password: '', codigoInstitucional: '' })
-  const [seleccionadaId, setSeleccionadaId] = useState<string | null>(null)
-  const [revisionDetalle, setRevisionDetalle] = useState(0)
-  const detalleRef = useRef<HTMLHeadingElement>(null)
   const [motivo, setMotivo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
@@ -50,14 +51,6 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
   const puedeValidar = puedeAdministrar || permisos.includes('VALIDAR_USUARIO_PROVISIONAL')
   const puedeGestionar = permisos.includes('GESTIONAR_USUARIOS') || permisos.includes('VALIDAR_USUARIO_PROVISIONAL')
   const seleccionada = usuarios.find((usuario) => usuario.id === seleccionadaId)
-
-  useEffect(() => {
-    if (!seleccionadaId || !detalleRef.current) return
-    detalleRef.current.focus({ preventScroll: true })
-    detalleRef.current.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start',
-    })
-  }, [seleccionadaId, revisionDetalle])
 
   function funciones(usuario: Usuario): string[] {
     if (usuario.rolAcceso === 'ADMINISTRADOR') return ['Administrador']
@@ -103,7 +96,7 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
     </div> },
     { clave: 'acciones', titulo: 'ACCIÓN', render: (usuario) => <div className="acciones-fila">
       {permisos.includes('GESTIONAR_SANCIONES') && <button className="boton secundario" type="button" disabled={procesando}
-        onClick={() => navegar(`/personas?vista=sanciones&usuario=${usuario.id}`)}>Ver sanciones</button>}
+        onClick={() => navegar(`/sanciones?usuario=${usuario.id}`)}>Ver sanciones</button>}
       {puedeAdministrar && <button className="boton secundario" type="button" disabled={procesando}
         onClick={() => navegar(`/historial?tipo=usuario&id=${usuario.id}`)}>Ver historial</button>}
       {usuario.estado === 'PROVISIONAL' && puedeValidar && <button className="boton primario" type="button"
@@ -115,22 +108,21 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
           void ejecutar(() => validarUsuario(usuario.id), `Cuenta de ${usuario.nombreCompleto} validada.`)
         }}>Validar cuenta</button>}
       <button className="boton secundario" type="button"
-      aria-label={`Ver ficha de ${usuario.nombreCompleto}`} disabled={procesando} onClick={() => {
+      aria-label={`Ver usuario de ${usuario.nombreCompleto}`} disabled={procesando} onClick={() => {
         setSeleccionadaId(usuario.id)
-        setRevisionDetalle((revision) => revision + 1)
         setMotivo('')
         setObservaciones('')
         setMostrarSuspension(false)
         setError(null)
         setExito(null)
-      }}>Ver ficha</button>
+      }}>Ver usuario</button>
     </div> },
   ]
 
   return <>
     <section className="panel">
       <div className="panel-titulo personas-titulo">
-        <div><h2>Personas</h2><p>{usuarios.length} cuentas registradas</p></div>
+        <div><h2>Usuarios</h2><p>{usuarios.length} cuentas registradas</p></div>
         <div className="acciones-fila">
           {puedeGestionar && <button className="boton primario" type="button" aria-expanded={mostrarRegistro}
             disabled={procesando} onClick={() => {
@@ -140,7 +132,7 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
               setError(null)
               setExito(null)
             }}>
-            {mostrarRegistro ? 'Cerrar registro' : '+ Nueva persona'}
+            {mostrarRegistro ? 'Cerrar registro' : '+ Nuevo usuario'}
           </button>}
         </div>
       </div>
@@ -192,12 +184,11 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
       </form>}
       <Tabla filas={filtradas} columnas={filtro === 'PROVISIONAL' ? columnas.filter((columna) => columna.clave !== 'responsabilidades') : columnas} vacio="No hay personas que coincidan con la búsqueda" />
     </section>
-    {seleccionada && <section className="panel formulario detalle-persona" aria-labelledby="detalle-persona-titulo">
+    {seleccionada && <PanelLateral titulo="Ficha de persona" cerrar={() => setSeleccionadaId(null)} ocupado={procesando}><section className="formulario detalle-persona" aria-labelledby="detalle-persona-titulo">
       <div className="panel-titulo">
-        <div><h2 id="detalle-persona-titulo" ref={detalleRef} tabIndex={-1}>{seleccionada.nombreCompleto}</h2><p>{seleccionada.email}</p>
+        <div><h2 id="detalle-persona-titulo">{seleccionada.nombreCompleto}</h2><p>{seleccionada.email}</p>
           {seleccionada.estado === 'PROVISIONAL' && <EtiquetaEstado estado={seleccionada.estado} />}
         </div>
-        <button className="boton secundario" type="button" disabled={procesando} onClick={() => setSeleccionadaId(null)}>Cerrar ficha</button>
       </div>
       {error && <div className="aviso error-aviso" role="alert">{error}</div>}
       {exito && <div className="aviso correcto-aviso" role="status">{exito}</div>}
@@ -268,6 +259,6 @@ export default function Personas({ usuarios, permisos, operadorId, crearUsuario,
           {seleccionada.fechaValidacion && <div><dt>Validada por</dt><dd>{seleccionada.validadoPorId ? nombreUsuario(usuarios, seleccionada.validadoPorId) : 'Sin registro anterior'}</dd></div>}
         </dl>
       </details>
-    </section>}
+    </section></PanelLateral>}
   </>
 }
