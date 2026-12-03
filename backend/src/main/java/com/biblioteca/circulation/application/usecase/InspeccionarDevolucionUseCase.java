@@ -2,6 +2,7 @@ package com.biblioteca.circulation.application.usecase;
 
 import com.biblioteca.circulation.application.command.RegistrarDevolucionCommand;
 import com.biblioteca.circulation.domain.model.InspeccionDevolucion;
+import com.biblioteca.circulation.domain.model.EstadoPrestamo;
 import com.biblioteca.circulation.domain.repository.InspeccionDevolucionRepository;
 import com.biblioteca.circulation.domain.repository.PrestamoRepository;
 import com.biblioteca.circulation.domain.vo.PrestamoId;
@@ -44,11 +45,18 @@ public class InspeccionarDevolucionUseCase {
         // Serializa las recepciones del mismo prestamo; devolucion y auditoria son atomicas.
         var prestamo = prestamos.buscarPorIdParaActualizar(prestamoId)
                 .orElseThrow(() -> new NotFoundException("Prestamo", prestamoId.value()));
+        if (inspecciones.buscarPorPrestamo(prestamoId).isPresent())
+            throw new BusinessRuleException("INSPECCION_YA_REGISTRADA", "La inspeccion ya esta registrada");
+        boolean pendiente = prestamo.estado() == EstadoPrestamo.DEVUELTO && prestamo.fechaHoraDevolucion() != null;
+        if (prestamo.estado() != EstadoPrestamo.ACTIVO && !pendiente)
+            throw new BusinessRuleException("PRESTAMO_NO_ACTIVO", "Este prestamo no admite una inspeccion de devolucion");
         InspeccionDevolucion inspeccion = new InspeccionDevolucion(prestamoId.value(),
                 operadorId.value(), estadoFisico, accesoriosFaltantes, observaciones, clock.instant());
-        devolver.ejecutar(new RegistrarDevolucionCommand(prestamoId, inspeccion.estadoResultante()));
+        // Completar evidencia historica no vuelve a cerrar el prestamo ni altera una copia ya reutilizada.
+        if (!pendiente) devolver.ejecutar(new RegistrarDevolucionCommand(prestamoId, inspeccion.estadoResultante()));
         inspecciones.guardar(inspeccion);
-        int dias = com.biblioteca.penalties.domain.policy.SugerenciaRetraso.dias(prestamo.fechaHoraVencimiento(), clock.instant());
+        var recepcion = pendiente ? prestamo.fechaHoraDevolucion() : clock.instant();
+        int dias = com.biblioteca.penalties.domain.policy.SugerenciaRetraso.dias(prestamo.fechaHoraVencimiento(), recepcion);
         if (incidencias != null && (dias > 0 || estadoFisico != EstadoFisico.DISPONIBLE || accesoriosFaltantes)) {
             String detalle = observaciones == null ? "" : observaciones;
             String estado = switch (estadoFisico) {
