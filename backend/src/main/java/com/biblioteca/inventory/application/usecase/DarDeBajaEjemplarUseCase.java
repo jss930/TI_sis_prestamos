@@ -1,9 +1,8 @@
 package com.biblioteca.inventory.application.usecase;
 
 import com.biblioteca.inventory.domain.model.Ejemplar;
-import com.biblioteca.inventory.domain.repository.EjemplarRepository;
+import com.biblioteca.inventory.domain.model.EstadoFisico;
 import com.biblioteca.inventory.domain.vo.EjemplarId;
-import com.biblioteca.shared.domain.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,16 +10,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class DarDeBajaEjemplarUseCase {
 
-    private final EjemplarRepository ejemplares;
+    private final CambiarEstadoEjemplarUseCase cambiarEstado;
 
-    public DarDeBajaEjemplarUseCase(EjemplarRepository ejemplares) {
-        this.ejemplares = ejemplares;
+    public DarDeBajaEjemplarUseCase(CambiarEstadoEjemplarUseCase cambiarEstado) {
+        this.cambiarEstado = cambiarEstado;
     }
 
     public Ejemplar ejecutar(EjemplarId id, String motivo) {
-        Ejemplar ejemplar = ejemplares.buscarPorId(id)
-                .orElseThrow(() -> new NotFoundException("Ejemplar", id.value()));
-        ejemplar.darDeBaja(motivo);
-        return ejemplares.guardar(ejemplar);
+        return cambiarEstado.ejecutar(id, EstadoFisico.BAJA, motivo);
     }
 }

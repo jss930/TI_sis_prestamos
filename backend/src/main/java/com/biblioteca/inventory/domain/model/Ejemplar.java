@@ -85,22 +85,33 @@ public final class Ejemplar extends AggregateRoot<EjemplarId> {
         }
         if (estadoDevolucion != EstadoFisico.DISPONIBLE
                 && estadoDevolucion != EstadoFisico.DANADO
-                && estadoDevolucion != EstadoFisico.PERDIDO
-                && estadoDevolucion != EstadoFisico.EN_REVISION) {
+                && estadoDevolucion != EstadoFisico.PERDIDO) {
             throw new DomainException("ESTADO_DEVOLUCION_INVALIDO",
-                    "La devolucion solo admite DISPONIBLE, DANADO, PERDIDO o EN_REVISION");
+                    "La devolucion solo admite DISPONIBLE, DANADO o PERDIDO");
         }
         estadoFisico = estadoDevolucion;
         registrarEvento(new EjemplarDevueltoEvent(id, estadoDevolucion, Instant.now()));
     }
 
     public void darDeBaja(String motivo) {
+        cambiarEstadoManual(EstadoFisico.BAJA, motivo);
+    }
+
+    public void cambiarEstadoManual(EstadoFisico nuevoEstado, String motivo) {
         if (estadoFisico == EstadoFisico.PRESTADO || estadoFisico == EstadoFisico.RESERVADO) {
             throw new BusinessRuleException("EJEMPLAR_PRESTADO",
-                    "No se puede dar de baja un ejemplar prestado");
+                    "Resuelve el prestamo o la reserva antes de cambiar el estado del ejemplar");
         }
-        estadoFisico = EstadoFisico.BAJA;
-        this.notas = normalizarNotas(motivo);
+        if (nuevoEstado == null || nuevoEstado == EstadoFisico.PRESTADO || nuevoEstado == EstadoFisico.RESERVADO) {
+            throw new DomainException("ESTADO_MANUAL_INVALIDO",
+                    "Prestado y reservado se gestionan automaticamente mediante prestamos y reservas");
+        }
+        String justificacion = normalizarNotas(motivo);
+        if (justificacion == null || justificacion.length() > 500) {
+            throw new DomainException("MOTIVO_INVALIDO", "Indica un motivo de entre 1 y 500 caracteres");
+        }
+        estadoFisico = nuevoEstado;
+        this.notas = justificacion;
     }
 
     public boolean estaDisponible() {

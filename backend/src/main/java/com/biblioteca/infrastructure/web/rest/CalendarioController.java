@@ -35,6 +35,8 @@ public class CalendarioController {
             @RequestHeader(value="Authorization", required=false) String token, @Valid @RequestBody CierreRequest request) {
         var actor=acceso.actor(token);
         if (!actor.puedeAdministrarSistema()) acceso.prohibido();
+        if (fecha.getYear() < 2020 || fecha.getYear() > 2100)
+            throw new com.biblioteca.shared.domain.DomainException("ANIO_INVALIDO", "Anio fuera de rango");
         // Evita alterar compromisos existentes sin resolverlos previamente.
         var zona=java.time.ZoneId.of("America/Lima");
         var inicio=fecha.atStartOfDay(zona).toInstant(); var fin=fecha.plusDays(1).atStartOfDay(zona).toInstant();
@@ -48,7 +50,7 @@ public class CalendarioController {
         if (compromisos > 0) throw new com.biblioteca.shared.domain.BusinessRuleException("CIERRE_CON_COMPROMISOS",
                 "Hay reservas o devoluciones previstas; resuelvelas antes de cerrar esta fecha");
         jdbc.update("DELETE FROM cierres_atencion WHERE fecha=?", fecha);
-        jdbc.update("INSERT INTO cierres_atencion(fecha,motivo,operador_id) VALUES(?,?,?)", fecha, request.motivo(), actor.id().value());
+        jdbc.update("INSERT INTO cierres_atencion(fecha,motivo,operador_id) VALUES(?,?,?)", fecha, request.motivo().trim(), actor.id().value());
     }
     @DeleteMapping("/cierres/{fecha}")
     public void eliminar(@PathVariable LocalDate fecha, @RequestHeader(value="Authorization", required=false) String token) {

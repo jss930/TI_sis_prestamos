@@ -24,6 +24,6 @@ public record InspeccionDevolucion(UUID prestamoId, UUID recibidoPorId, EstadoFi
 
     public EstadoFisico estadoResultante() {
         return accesoriosFaltantes && estadoFisico == EstadoFisico.DISPONIBLE
-                ? EstadoFisico.EN_REVISION : estadoFisico;
+                ? EstadoFisico.DANADO : estadoFisico;
     }
 }

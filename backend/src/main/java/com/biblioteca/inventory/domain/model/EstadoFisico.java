@@ -6,7 +6,6 @@ public enum EstadoFisico {
     RESERVADO,
     PRESTADO,
     DANADO,
-    EN_REVISION,
     PERDIDO,
     BAJA
 }

@@ -77,6 +77,58 @@ class EjemplarTest {
     }
 
     @Test
+    void bajaConMotivoYRehabilitacionConservanLaIdentidad() {
+        var ejemplar = disponible();
+        var id = ejemplar.id();
+        ejemplar.darDeBaja("  Deterioro irreparable  ");
+        assertThat(ejemplar.estadoFisico()).isEqualTo(EstadoFisico.BAJA);
+        assertThat(ejemplar.notas()).isEqualTo("Deterioro irreparable");
+        assertThat(ejemplar.estaDisponible()).isFalse();
+        ejemplar.cambiarEstadoManual(EstadoFisico.DISPONIBLE, "Reparacion completada");
+        assertThat(ejemplar.id()).isEqualTo(id);
+        assertThat(ejemplar.estaDisponible()).isTrue();
+    }
+
+    @Test
+    void estadosDeAtencionNoSeAsignanManualmente() {
+        var ejemplar = disponible();
+        for (var estado : new EstadoFisico[]{EstadoFisico.PRESTADO, EstadoFisico.RESERVADO}) {
+            assertThatThrownBy(() -> ejemplar.cambiarEstadoManual(estado, "Cambio"))
+                    .isInstanceOf(DomainException.class);
+        }
+        assertThat(ejemplar.estaDisponible()).isTrue();
+    }
+
+    @Test
+    void reservaBloqueaLosCambiosManuales() {
+        var ejemplar = disponible();
+        ejemplar.reservar();
+        assertThatThrownBy(() -> ejemplar.darDeBaja("Retiro"))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> ejemplar.cambiarEstadoManual(EstadoFisico.DISPONIBLE, "Rehabilitar"))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThat(ejemplar.estadoFisico()).isEqualTo(EstadoFisico.RESERVADO);
+    }
+
+    @Test
+    void todoCambioManualExigeUnMotivoValido() {
+        var ejemplar = disponible();
+        for (String motivo : new String[]{null, "", "  ", "x".repeat(501)}) {
+            assertThatThrownBy(() -> ejemplar.cambiarEstadoManual(EstadoFisico.DANADO, motivo))
+                    .isInstanceOf(DomainException.class);
+        }
+        assertThat(ejemplar.estaDisponible()).isTrue();
+    }
+
+    @Test
+    void accesoriosFaltantesDejanLaCopiaDanadaNoDisponible() {
+        var inspeccion = new com.biblioteca.circulation.domain.model.InspeccionDevolucion(
+                UUID.randomUUID(), UUID.randomUUID(), EstadoFisico.DISPONIBLE, true,
+                "Falta el cargador", Instant.now());
+        assertThat(inspeccion.estadoResultante()).isEqualTo(EstadoFisico.DANADO);
+    }
+
+    @Test
     void barcodeSeNormalizaAMayusculas() {
         assertThat(new Barcode(" lib-001 ").value()).isEqualTo("LIB-001");
     }
