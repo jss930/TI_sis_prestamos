@@ -77,7 +77,7 @@ public class ReprogramarReservaUseCase {
         reserva.reprogramar(inicio, fin, clock.instant(), zona);
         reservas.guardar(reserva);
         if (avisos != null) avisos.personal(usuarioId, "reprogramacion:"+reservaId.value()+":"+clock.instant(),
-                "RESERVA", "El horario de tu reserva fue actualizado.", "/mi-actividad?tab=reservas");
+                "RESERVA", "El horario de tu reserva fue actualizado.", "/mi-actividad?tab=reservas&reserva="+reservaId.value());
         return reserva;
     }
 }

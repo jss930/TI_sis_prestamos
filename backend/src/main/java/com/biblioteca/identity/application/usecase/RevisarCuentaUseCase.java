@@ -44,7 +44,7 @@ public class RevisarCuentaUseCase {
         usuario.actualizarDatosPendientes(email, nombre, perfil, codigo);
         usuarios.guardar(usuario);
         if (avisos != null) avisos.administracion("reenvio:"+usuarioId.value()+":"+clock.instant(), "CUENTA",
-                "Una cuenta corrigio sus datos y requiere revision.", "/personas");
+                "Una cuenta corrigio sus datos y requiere revision.", "/personas?usuario="+usuarioId.value());
         return usuario;
     }
     private Usuario obtener(UsuarioId id) { return usuarios.buscarPorId(id).orElseThrow(() -> new NotFoundException("Usuario", id.value())); }

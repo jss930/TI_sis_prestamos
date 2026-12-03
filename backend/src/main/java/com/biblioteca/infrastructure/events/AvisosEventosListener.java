@@ -19,7 +19,7 @@ public class AvisosEventosListener {
     public void recibir(DomainEvent e) {
         if (e instanceof UsuarioProvisionalRegistradoEvent v) {
             avisos.personal(v.usuarioId(), "registro:"+v.usuarioId().value(), "CUENTA", "Tu cuenta está pendiente de validación.", "/mi-cuenta");
-            avisos.administracion("revision:"+v.usuarioId().value(), "CUENTA", "Hay una nueva cuenta pendiente de revisión.", "/personas");
+            avisos.administracion("revision:"+v.usuarioId().value(), "CUENTA", "Hay una nueva cuenta pendiente de revisión.", "/personas?usuario="+v.usuarioId().value());
         } else if (e instanceof UsuarioValidadoEvent v) {
             avisos.personal(v.usuarioId(), "validacion:"+v.usuarioId().value(), "CUENTA", "Tu cuenta fue validada. Ya puedes reservar.", "/mi-cuenta");
         } else if (e instanceof UsuarioSuspendidoEvent v) {
@@ -30,14 +30,14 @@ public class AvisosEventosListener {
             avisos.personal(v.usuarioId(), "permiso:"+v.usuarioId().value()+":"+v.occurredOn(), "CUENTA", "Se actualizaron tus permisos de operación.", "/mi-cuenta");
         } else if (e instanceof ReservaSolicitadaEvent v) {
             reserva(v.reservaId(), "SOLICITADA", "Tu reserva fue recibida y está pendiente de aprobación.");
-            avisos.administracion("reserva-pendiente:"+v.reservaId().value(), "RESERVA", "Hay una reserva pendiente de decisión.", "/reservas");
+            avisos.administracion("reserva-pendiente:"+v.reservaId().value(), "RESERVA", "Hay una reserva pendiente de decisión.", "/reservas?reserva="+v.reservaId().value());
         } else if (e instanceof ReservaAprobadaEvent v) {
             reserva(v.reservaId(), "APROBADA", "Tu reserva fue aprobada. Recoge el bien en el horario indicado.");
         } else if (e instanceof ReservaDenegadaEvent v) {
             reserva(v.reservaId(), "DENEGADA", "Tu reserva fue denegada. Consulta el motivo en Mi actividad.");
         } else if (e instanceof ReservaCanceladaEvent v) {
             reserva(v.reservaId(), "CANCELADA", "Tu reserva fue cancelada.");
-            avisos.administracion("cancelacion:"+v.reservaId().value(), "RESERVA", "Una reserva fue cancelada por su titular.", "/reservas");
+            avisos.administracion("cancelacion:"+v.reservaId().value(), "RESERVA", "Una reserva fue cancelada por su titular.", "/reservas?reserva="+v.reservaId().value());
         } else if (e instanceof ReservaExpiradaEvent v) {
             reserva(v.reservaId(), "EXPIRADA", "Tu reserva expiró por falta de recogida. No genera sanción.");
         } else if (e instanceof ReservaAceptadaEvent v) {
@@ -50,6 +50,6 @@ public class AvisosEventosListener {
     }
     private void reserva(ReservaId id, String estado, String mensaje) {
         reservas.buscarPorId(id).ifPresent(r -> avisos.personal(r.prestatarioId(), "reserva:"+id.value()+":"+estado,
-                "RESERVA", mensaje, "/mi-actividad?tab=reservas"));
+                "RESERVA", mensaje, "/mi-actividad?tab=reservas&reserva="+id.value()));
     }
 }
